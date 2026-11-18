@@ -17,7 +17,6 @@ export type DraftAttachment = {
   id: string
   file: File
   isImage: boolean
-  previewUrl: string | null
 }
 
 type Draft = DraftText & { attachments: DraftAttachment[] }
@@ -71,7 +70,7 @@ const upload = (attachment: DraftAttachment, apiKey: string) => {
   ).catch(() => {})
 }
 
-/** 整批校验通过后才创建预览和开始上传。 */
+/** 整批校验通过后才加入草稿并开始上传。 */
 export const addDraftFiles = (
   sessionId: string | null,
   files: File[],
@@ -84,15 +83,13 @@ export const addDraftFiles = (
   if (error) {
     return error
   }
-  const added = files.map((file): DraftAttachment => {
-    const image = isImage(resolveMimeType(file))
-    return {
+  const added = files.map(
+    (file): DraftAttachment => ({
       id: createId(),
       file,
-      isImage: image,
-      previewUrl: image ? URL.createObjectURL(file) : null,
-    }
-  })
+      isImage: isImage(resolveMimeType(file)),
+    })
+  )
   updateDraft(sessionId, (draft) => ({ ...draft, attachments: [...draft.attachments, ...added] }))
   added.forEach((attachment) => upload(attachment, apiKey))
   return null
@@ -141,45 +138,35 @@ export const prepareDraftMessage = (draft: Draft, tasks: Record<string, UploadTa
   return { text: text ? `${quote}\n\n${text}` : quote, files }
 }
 
-const releaseAttachment = (attachment: DraftAttachment, cancel: boolean) => {
-  if (cancel) {
-    cancelUpload(attachment.id)
-  }
-  if (attachment.previewUrl) {
-    URL.revokeObjectURL(attachment.previewUrl)
-  }
-}
-
 export const removeDraftAttachment = (sessionId: string | null, attachmentId: string) => {
   const attachment = getDraft(sessionId).attachments.find((item) => item.id === attachmentId)
   if (!attachment) {
     return
   }
-  releaseAttachment(attachment, true)
+  cancelUpload(attachment.id)
   updateDraft(sessionId, (draft) => ({
     ...draft,
     attachments: draft.attachments.filter((item) => item.id !== attachmentId),
   }))
 }
 
-/** 发送成功后释放预览；返回的清理操作在消息成功保存到历史后调用。 */
+/** 发送成功后保留上传结果；返回的清理操作在消息成功保存到历史后调用。 */
 export const clearSentDraft = (sessionId: string | null) => {
-  const { attachments, revision } = getDraft(sessionId)
-  attachments.forEach((attachment) => releaseAttachment(attachment, false))
+  const { revision } = getDraft(sessionId)
   updateDraft(sessionId, () => EMPTY_DRAFT, false)
   return revision ? () => draftStorage.remove(sessionId, revision) : undefined
 }
 
 /** 删除会话或替换历史成功后，释放尚未发送的草稿及上传任务。 */
 export const clearDraft = (sessionId: string | null) => {
-  getDraft(sessionId).attachments.forEach((attachment) => releaseAttachment(attachment, true))
+  getDraft(sessionId).attachments.forEach((attachment) => cancelUpload(attachment.id))
   draftStorage.remove(sessionId)
   updateDraft(sessionId, () => EMPTY_DRAFT, false)
 }
 
 export const clearAllDrafts = () => {
   for (const draft of useDrafts.getState().drafts.values()) {
-    draft.attachments.forEach((attachment) => releaseAttachment(attachment, true))
+    draft.attachments.forEach((attachment) => cancelUpload(attachment.id))
   }
   draftStorage.clear()
   useDrafts.setState({ drafts: new Map() })

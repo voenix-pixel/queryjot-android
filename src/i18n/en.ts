@@ -34,6 +34,7 @@ export const en = {
   imagePreview: 'Image preview',
   imageLoading: 'Loading image…',
   imageUnavailable: 'Unable to open this image',
+  attachmentOpenFailed: 'Unable to open the attachment. Please try again.',
   previousImage: 'Previous image',
   nextImage: 'Next image',
   zoomImageIn: 'Zoom in',

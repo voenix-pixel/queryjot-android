@@ -5,6 +5,7 @@ import { registerDismissLayer } from '../../platform/dismissal.js'
 import type { FileAttachment } from '../../services/chat/types.js'
 import { IconButton } from '../base/IconButton.js'
 import { IconChevronRightOutline14, IconCloseOutline16 } from '../base/icons.js'
+import { useFileView } from '../files/useFileView.js'
 import {
   constrainImageViewport,
   initialImageViewport,
@@ -14,7 +15,6 @@ import {
   type ImageViewport,
   type Point,
 } from './imageViewport.js'
-import { useFileUrl } from './useFileUrl.js'
 import styles from './ImageViewer.module.css'
 
 const viewportCenter = { x: 0, y: 0 }
@@ -37,7 +37,7 @@ export const ImageViewer = ({
     )
   )
   const file = files[index]
-  const url = useFileUrl(file?.id ?? null)
+  const { url } = useFileView(file?.id ?? null, file?.name ?? '')
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const ready = Boolean(url && url === loadedUrl)

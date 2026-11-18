@@ -32,6 +32,7 @@ export const zh = {
   imagePreview: '图片预览',
   imageLoading: '正在加载图片…',
   imageUnavailable: '无法打开这张图片',
+  attachmentOpenFailed: '无法打开附件，请重试。',
   previousImage: '上一张',
   nextImage: '下一张',
   zoomImageIn: '放大图片',
