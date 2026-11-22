@@ -294,58 +294,38 @@
 
 .drawer {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0 auto 0 0;
+  width: var(--history-width);
   z-index: 800;
-  animation: drawerEnter var(--app-motion-enter) var(--app-motion-ease);
+  background: var(--dsw-alias-bg-base);
+  transform: translate3d(calc((var(--drawer-progress) - 1) * 100%), 0, 0);
+
+  &:has([data-searching='true']) {
+    width: 100%;
+  }
+  transition: transform var(--drawer-duration) var(--app-motion-ease);
 
   &[data-state='closed'] {
     pointer-events: none;
-    animation: drawerExit var(--app-motion-exit) ease-in both;
   }
 }
 
 .drawerMask {
   position: absolute;
-  inset: 0 0 0 var(--history-width);
+  inset: 0;
   padding: 0;
   border: 0;
+  border-radius: 18px 0 0 18px;
   z-index: 799;
   background: var(--dsw-alias-bg-base);
-  opacity: 0.7;
-  animation: maskEnter var(--app-motion-enter) ease-out;
+  opacity: calc(var(--drawer-progress) * 0.6);
+  transform: translate3d(calc(var(--drawer-progress) * var(--history-width)), 0, 0);
+  transition:
+    transform var(--drawer-duration) var(--app-motion-ease),
+    opacity var(--drawer-duration) var(--app-motion-ease);
 
   &[data-state='closed'] {
     pointer-events: none;
-    animation: maskExit var(--app-motion-exit) ease-in both;
-  }
-}
-
-@keyframes drawerEnter {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-@keyframes drawerExit {
-  to {
-    transform: translateX(-100%);
-  }
-}
-@keyframes maskEnter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.7;
-  }
-}
-@keyframes maskExit {
-  to {
-    opacity: 0;
   }
 }
 
@@ -356,6 +336,7 @@
   grid-template-areas: 'search new' 'list list' 'footer footer';
   column-gap: 6px;
   width: var(--history-width);
+  transition: width var(--app-motion-enter) var(--app-motion-ease);
   padding: 10px 12px 0;
   background: var(--dsw-alias-bg-base);
   border-right-color: var(--chatbox-border);

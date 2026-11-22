@@ -261,25 +261,24 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
 }
 
 /** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
-export const MobileSider = () => {
+export const MobileSider = ({ dragging }: { dragging: boolean }) => {
   const t = useTranslate()
   const open = useMobileSider((state) => state.open)
-  const present = usePresence(open)
-  if (!present) {
-    return null
-  }
+  const present = usePresence(open || dragging)
   return (
     <>
       <button
         type="button"
         aria-label={t('collapseSiderbarButton')}
         tabIndex={open ? 0 : -1}
+        aria-hidden={!open}
         className={styles.drawerMask}
         data-state={open ? 'open' : 'closed'}
         onClick={closeMobileSider}
       />
       <div
         className={styles.drawer}
+        data-history-drawer=""
         data-state={open ? 'open' : 'closed'}
         ref={(element) => {
           if (element) {
@@ -287,7 +286,7 @@ export const MobileSider = () => {
           }
         }}
       >
-        <Sider mobile />
+        {present ? <Sider mobile /> : null}
       </div>
     </>
   )

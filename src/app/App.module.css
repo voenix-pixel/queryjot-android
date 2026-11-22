@@ -67,6 +67,8 @@
 @media not all and (min-width: 768px) {
   .frame {
     --history-width: min(356px, 82vw);
+    --drawer-progress: 0;
+    --drawer-duration: var(--app-motion-exit);
     position: fixed;
     top: var(--app-viewport-top, 0px);
     bottom: auto;
@@ -74,10 +76,19 @@
   }
 
   .main {
-    transition: transform var(--app-motion-enter) var(--app-motion-ease);
+    border-radius: calc(var(--drawer-progress) * 18px) 0 0 calc(var(--drawer-progress) * 18px);
+    overflow: clip;
+    transform: translate3d(calc(var(--history-width) * var(--drawer-progress)), 0, 0);
+    transition: transform var(--drawer-duration) var(--app-motion-ease);
+    background: var(--dsw-alias-bg-base);
   }
 
-  .frame[data-drawer-open='true'] .main {
-    transform: translateX(var(--history-width));
+  .frame[data-drawer-open='true'] {
+    --drawer-progress: 1;
+    --drawer-duration: var(--app-motion-enter);
+  }
+
+  .frame[data-dragging='true'] {
+    --drawer-duration: 0ms;
   }
 }
