@@ -1,0 +1,120 @@
+.sheet {
+  width: 420px;
+  padding: 22px 24px 28px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 18px;
+  background: var(--dsw-specific-sidebar-fill);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--dsw-alias-brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 2px;
+  border-radius: 15px;
+  color: var(--dsw-alias-brand-text);
+  background: var(--dsw-alias-button-ghost-active-fill);
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.hint {
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.chevron {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .sheet {
+    --modal-enter-y: 36px;
+    --modal-enter-scale: 1;
+    --modal-header-gap: 4px;
+    --modal-title-size: 20px;
+    --modal-title-weight: 600;
+    align-self: flex-end;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 12px);
+    padding: 12px 18px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 26px 26px 0 0;
+    background: var(--dsw-alias-bg-base);
+    overflow-y: auto;
+  }
+
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .option {
+    flex-direction: row;
+    gap: 12px;
+    padding: 10px 12px;
+    border-color: var(--chatbox-border);
+    border-radius: 16px;
+    background: var(--chatbox-surface);
+    text-align: start;
+  }
+
+  .icon {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border-radius: 13px;
+  }
+
+  .optionText {
+    flex: 1;
+    gap: 2px;
+  }
+
+  .chevron {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--dsw-alias-label-secondary);
+  }
+}

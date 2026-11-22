@@ -89,6 +89,28 @@ export const useChatStore = create<ChatState>(() => ({
 
 const { getState: get, setState: set } = useChatStore
 
+const ACTIVE_SESSION_KEY = 'chat-demo:active-session-id'
+
+const readActiveSessionId = (): string | null => {
+  try {
+    return localStorage.getItem(ACTIVE_SESSION_KEY)
+  } catch {
+    return null
+  }
+}
+
+const saveActiveSessionId = (id: string | null) => {
+  try {
+    if (id === null) {
+      localStorage.removeItem(ACTIVE_SESSION_KEY)
+    } else {
+      localStorage.setItem(ACTIVE_SESSION_KEY, id)
+    }
+  } catch {
+    // 元数据不可写时仍可聊天，完整历史由 IndexedDB 独立保存。
+  }
+}
+
 const sortSessions = (sessions: SessionSummary[]) =>
   [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)
 
@@ -225,31 +247,38 @@ export const retrySaveSessions = () => {
 }
 
 /** 离开前先合并尚未绘制的增量；隐藏期间浏览器可能暂停动画帧。 */
-export const bindChatPersistence = () => {
-  const save = () => {
-    if (get().importingHistory) {
-      return
-    }
-    for (const [id, flush] of streamFlushes) {
-      flush()
+export const flushChatPersistence = () => {
+  if (get().importingHistory) {
+    return
+  }
+  for (const [id, flush] of streamFlushes) {
+    flush()
+    persist(id)
+  }
+  for (const id of unsavedSessions) {
+    if (!streamFlushes.has(id)) {
       persist(id)
     }
-    for (const id of unsavedSessions) {
-      if (!streamFlushes.has(id)) {
-        persist(id)
-      }
-    }
   }
+}
+
+export const bindChatPersistence = () => {
+  const unsubscribe = useChatStore.subscribe((state, previous) => {
+    if (state.ready && (state.activeId !== previous.activeId || !previous.ready)) {
+      saveActiveSessionId(state.activeId)
+    }
+  })
   const onVisibilityChange = () => {
     if (document.visibilityState === 'hidden') {
-      save()
+      flushChatPersistence()
     }
   }
   document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('pagehide', save)
+  window.addEventListener('pagehide', flushChatPersistence)
   return () => {
+    unsubscribe()
     document.removeEventListener('visibilitychange', onVisibilityChange)
-    window.removeEventListener('pagehide', save)
+    window.removeEventListener('pagehide', flushChatPersistence)
   }
 }
 
@@ -301,7 +330,13 @@ export const initChat = (): Promise<void> => {
     try {
       const summaries = await db.loadSessionSummaries()
       if (epoch === historyEpoch) {
-        set({ ready: true, sessions: sortSessions(summaries) })
+        const savedId = readActiveSessionId()
+        const activeId =
+          get().activeId ?? (summaries.some((session) => session.id === savedId) ? savedId : null)
+        set({ ready: true, sessions: sortSessions(summaries), activeId })
+        if (activeId !== null) {
+          await ensureSessionLoaded(activeId)
+        }
       }
     } catch (error) {
       if (epoch === historyEpoch) {
@@ -442,6 +477,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
 
 export const newChat = () => {
   if (!get().importingHistory) {
+    saveActiveSessionId(null)
     set({ activeId: null })
     trimSessionCache()
   }

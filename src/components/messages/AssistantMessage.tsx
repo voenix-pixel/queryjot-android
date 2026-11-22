@@ -1,11 +1,10 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply } from '../../services/chat/store.js'
-import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
@@ -13,7 +12,6 @@ import { Button } from '../base/Button.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
-import { ReadAloudButton } from './ReadAloudButton.js'
 import { CopyButton } from './CopyButton.js'
 import { ReplyArea } from './ReplyArea.js'
 import { useReplyView } from './useReplyView.js'
@@ -44,6 +42,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   onSelectVersion: SelectMessageVersion
 }) {
   const t = useTranslate()
+  const [animateReply] = useState(() => message.status === 'pending' && message.blocks.length === 0)
   const view = useReplyView(message, streaming)
   const panelEntry = useSearchPanel((state) => state.entry)
   const notice = streaming ? null : describeReply(message)
@@ -57,13 +56,14 @@ export const AssistantMessage = memo(function AssistantMessage({
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const summaryEntry = `${message.id}-summary`
   return (
-    <div className={styles.message}>
+    <div className={styles.message} data-message-id={message.id} tabIndex={-1}>
       {refused ? null : (
         <ReplyArea
           message={message}
           view={view}
           streaming={streaming}
           hasResponse={!!responseText}
+          animateOnMount={animateReply}
         />
       )}
       {answer ? (
@@ -71,6 +71,8 @@ export const AssistantMessage = memo(function AssistantMessage({
           className="ds-assistant-message-main-content"
           content={answer.markdown}
           loading={streaming}
+          immediate={message.status === 'stopped' || message.status === 'error'}
+          animateOnMount={animateReply}
           cacheKey={message.id}
           disableLink={false}
           sources={view.sources}
@@ -143,16 +145,12 @@ export const AssistantMessage = memo(function AssistantMessage({
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
           <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
             {copyText ? <CopyButton text={copyText} /> : null}
-            {responseText && !refused ? (
-              <ReadAloudButton messageId={message.id} text={responseText} />
-            ) : null}
             <IconButton
               icon={<IconRefreshOutline16 />}
               tooltip={t('regenerate')}
               tooltipPlacement="bottom"
               disabled={busy || refused}
               onClick={() => {
-                stopReadAloud()
                 regenerateReply(sessionId, message.id)
               }}
             />
@@ -164,7 +162,6 @@ export const AssistantMessage = memo(function AssistantMessage({
               className={styles.continueButton}
               disabled={busy}
               onClick={() => {
-                stopReadAloud()
                 continueReply(sessionId, message.id)
               }}
             >

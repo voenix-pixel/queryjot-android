@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** 两次更新的最长间隔 */
-const MAX_WAIT = 2000
+const MAX_WAIT = 160
 /** 上次渲染耗时的倍数，过了这段时间才允许下次更新 */
 const TIME_CONSUMING_RATE = 2
 

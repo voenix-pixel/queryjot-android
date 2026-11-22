@@ -17,6 +17,9 @@ declare const styles: {
   readonly "drawer": string;
   readonly "drawerMask": string;
   readonly "mobile": string;
+  readonly "searchLaunch": string;
+  readonly "searchBack": string;
+  readonly "settingsLink": string;
 };
 export = styles;
 

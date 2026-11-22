@@ -9,6 +9,29 @@
   border-left: 1px solid var(--dsw-alias-border-l2);
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-base);
+  animation: panelEnter var(--app-motion-enter) var(--app-motion-ease);
+
+  &[data-state='closed'] {
+    pointer-events: none;
+    animation: panelExit var(--app-motion-exit) ease-in both;
+  }
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes panelExit {
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
 }
 
 .header {

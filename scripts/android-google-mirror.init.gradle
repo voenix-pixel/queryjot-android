@@ -1,0 +1,18 @@
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+// Opt-in workaround for networks where Maven Central returns HTTP 403.
+// Applied only by build-android.ps1 -UseGoogleMavenMirror, including Capacitor
+// subprojects, without editing node_modules or global Gradle configuration.
+def configureMirror = { repositories ->
+    repositories.all { repository ->
+        if (repository instanceof MavenArtifactRepository &&
+            repository.url.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+            repository.setUrl('https://maven-central.storage-download.googleapis.com/maven2/')
+        }
+    }
+}
+
+gradle.beforeProject { project ->
+    configureMirror(project.buildscript.repositories)
+    configureMirror(project.repositories)
+}

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { IconChevronDownOutline14 } from '../base/icons.js'
+import { useTranslate } from '../../i18n/index.js'
 import { useIsMobile } from '../../app/viewport.js'
 import {
   buildMessageVersions,
@@ -8,6 +10,10 @@ import {
 import { selectMessageVersion } from '../../services/chat/store.js'
 import type { Session } from '../../services/chat/types.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
+import {
+  clearHistorySearchTarget,
+  useHistorySearchNavigation,
+} from '../sider/historySearchNavigation.js'
 import { AssistantMessage } from './AssistantMessage.js'
 import { ScrollToBottomContext } from './scrollContext.js'
 import { UserMessage } from './UserMessage.js'
@@ -43,11 +49,14 @@ export const MessageList = ({
   footer: React.ReactNode
 }) => {
   const isMobile = useIsMobile()
+  const t = useTranslate()
+  const [showLatest, setShowLatest] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const stickyRef = useRef(true)
   const scrollTopRef = useRef(0)
   const restoreScrollRef = useRef<{ messageId: string; top: number } | null>(null)
+  const searchTarget = useHistorySearchNavigation((state) => state.target)
   const messages = getVisibleMessages(session)
   const [previousVersions, setPreviousVersions] = useState(() =>
     buildMessageVersions(session, new Map())
@@ -75,7 +84,13 @@ export const MessageList = ({
     if (!content || !scroll) {
       return
     }
-    const observer = new ResizeObserver(scrollToBottom)
+    const refresh = () => {
+      scrollToBottom()
+      setShowLatest(
+        isMobile && scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > STICKY_THRESHOLD
+      )
+    }
+    const observer = new ResizeObserver(refresh)
     observer.observe(content)
     observer.observe(scroll)
     return () => observer.disconnect()
@@ -100,6 +115,35 @@ export const MessageList = ({
   }, [session.id, lastMessageId, scrollToBottom])
 
   useEffect(closeSearchPanel, [session.id, lastMessageId])
+
+  // A search result must win over the initial bottom restoration, including cached sessions.
+  useLayoutEffect(() => {
+    if (!searchTarget || searchTarget.sessionId !== session.id) {
+      return
+    }
+    const scroll = scrollRef.current
+    const message = scroll?.querySelector<HTMLElement>(
+      `[data-message-id="${CSS.escape(searchTarget.messageId)}"]`
+    )
+    if (!scroll || !message) {
+      clearHistorySearchTarget(searchTarget.token)
+      return
+    }
+    stickyRef.current = false
+    scroll.scrollTop +=
+      message.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 20
+    scrollTopRef.current = scroll.scrollTop
+    message.focus({ preventScroll: true })
+    message.dataset.historyMatch = 'true'
+    const timer = setTimeout(() => {
+      delete message.dataset.historyMatch
+      clearHistorySearchTarget(searchTarget.token)
+    }, 2600)
+    return () => {
+      clearTimeout(timer)
+      delete message.dataset.historyMatch
+    }
+  }, [searchTarget, session.id])
 
   const selectVersion = useCallback(
     (messageId: string, anchorTop: number) => {
@@ -126,7 +170,8 @@ export const MessageList = ({
       el.scrollTop = scrollTopRef.current
     }
     const onScroll = () => {
-      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
+      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= STICKY_THRESHOLD
+      setShowLatest(isMobile && !nearBottom)
       // 仅在用户向上滚动时停止跟随底部，布局或内容增高时保持跟随状态。
       if (nearBottom) {
         stickyRef.current = true
@@ -174,6 +219,21 @@ export const MessageList = ({
             )}
           </div>
         </div>
+        {isMobile && showLatest ? (
+          <div className={styles.jumpRow}>
+            <button
+              type="button"
+              className={styles.jumpButton}
+              aria-label={t('latestMessage')}
+              onClick={() => {
+                stickyRef.current = true
+                scrollToBottom()
+              }}
+            >
+              <IconChevronDownOutline14 />
+            </button>
+          </div>
+        ) : null}
         {footer}
       </div>
     </ScrollToBottomContext.Provider>

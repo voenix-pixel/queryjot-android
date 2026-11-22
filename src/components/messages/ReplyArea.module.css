@@ -5,8 +5,14 @@
 .title {
   display: flex;
   align-items: center;
-  height: 34px;
+  min-height: 34px;
+  max-width: 100%;
   margin-bottom: 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: start;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
   user-select: none;
@@ -14,6 +20,26 @@
 
   &:hover {
     color: var(--dsw-alias-label-primary);
+  }
+}
+
+@media not all and (min-width: 768px) {
+  .area .title {
+    min-height: 44px;
+    margin-bottom: 4px;
+    padding: 0 4px 0 0;
+  }
+
+  .area .titleIcon {
+    display: none;
+  }
+
+  .area .titleText {
+    font: var(--dsw-font-markdown-small);
+  }
+
+  .area .title svg {
+    flex-shrink: 0;
   }
 }
 

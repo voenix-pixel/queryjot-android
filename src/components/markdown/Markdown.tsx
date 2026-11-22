@@ -4,6 +4,7 @@ import { toMdAst } from '../../services/markdown/parse.js'
 import { useScrollToBottom } from '../messages/scrollContext.js'
 import { MarkdownAstRenderer } from './MarkdownAstRenderer.js'
 import { useThrottleMarkdownRender } from './useThrottleMarkdownRender.js'
+import { usePacedText } from './usePacedText.js'
 import './markdown.css'
 import './highlight.css'
 
@@ -18,6 +19,8 @@ export const Markdown = memo(function Markdown({
   className,
   disableLink,
   sources,
+  immediate = false,
+  animateOnMount = false,
 }: {
   content: string
   loading: boolean
@@ -25,9 +28,13 @@ export const Markdown = memo(function Markdown({
   className?: string
   disableLink: boolean
   sources?: Source[]
+  immediate?: boolean
+  animateOnMount?: boolean
 }) {
   const scrollToBottom = useScrollToBottom()
-  const throttledMarkdown = useThrottleMarkdownRender(content, loading)
+  const visible = usePacedText(content, loading, immediate, animateOnMount)
+  const revealing = visible !== content
+  const throttledMarkdown = useThrottleMarkdownRender(visible, (loading || revealing) && !immediate)
   const ast = useMemo(
     () => (throttledMarkdown ? toMdAst(throttledMarkdown, { sources, disableLink }) : null),
     [throttledMarkdown, sources, disableLink]
@@ -37,7 +44,7 @@ export const Markdown = memo(function Markdown({
       key={cacheKey}
       className={className}
       ast={ast}
-      loading={loading}
+      loading={loading || revealing}
       onUpdate={scrollToBottom}
     />
   ) : null

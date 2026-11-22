@@ -1,4 +1,6 @@
 import { useTranslate } from '../../i18n/index.js'
+import { useRef } from 'react'
+import { usePresence } from '../base/motion.js'
 import { IconCloseOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { closeSearchPanel, useSearchPanel } from './searchPanelState.js'
@@ -10,11 +12,24 @@ export const SearchPanel = () => {
   const t = useTranslate()
   const entry = useSearchPanel((state) => state.entry)
   const sources = useSearchPanel((state) => state.sources)
-  if (!entry) {
+  const present = usePresence(entry !== null)
+  const lastSources = useRef(sources)
+  if (entry) {
+    lastSources.current = sources
+  }
+  if (!present) {
     return null
   }
   return (
-    <aside className={styles.panel}>
+    <aside
+      className={styles.panel}
+      data-state={entry ? 'open' : 'closed'}
+      ref={(element) => {
+        if (element) {
+          element.inert = !entry
+        }
+      }}
+    >
       <div className={styles.header}>
         <div role="heading" className={styles.title}>
           {t('searchResult')}
@@ -26,7 +41,7 @@ export const SearchPanel = () => {
         />
       </div>
       <div className={styles.content}>
-        {sources.map((source) => (
+        {lastSources.current.map((source) => (
           <SourceCard key={source.url} source={source} className={styles.item} />
         ))}
       </div>

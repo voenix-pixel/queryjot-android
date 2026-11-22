@@ -66,5 +66,12 @@
     flex-shrink: 0;
     margin: 0 auto;
     padding-bottom: env(safe-area-inset-bottom);
+    max-width: calc(100% - 24px);
+    background: var(--dsw-alias-bg-base);
+  }
+
+  .caveat {
+    padding: 3px 0 5px;
+    color: var(--dsw-alias-label-secondary);
   }
 }

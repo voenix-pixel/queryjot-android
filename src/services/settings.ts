@@ -1,13 +1,15 @@
 import { create } from 'zustand'
 import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
+import { API_KEY_STORAGE_KEY, migrateApiKey } from '../platform/apiKeyStorage.js'
+import { isNativeAndroid, nativeKeyStore } from '../platform/runtime.js'
 
 export type Locale = 'zh-CN' | 'en-US'
 
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 普通设置保存在 localStorage；Android 的 API Key 由原生加密存储管理。 */
 type Settings = {
   apiKey: string | null
   locale: Locale
@@ -20,7 +22,7 @@ type Settings = {
 }
 
 const KEYS = {
-  apiKey: 'chat-demo:api-key',
+  apiKey: API_KEY_STORAGE_KEY,
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
@@ -88,7 +90,7 @@ const initialThemePreference = (): ThemePreference => {
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
 export const useSettings = create<Settings>(() => ({
-  apiKey: read(KEYS.apiKey),
+  apiKey: isNativeAndroid() ? null : read(KEYS.apiKey),
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
@@ -119,9 +121,40 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => {
   useSettings.setState({ ttsVoice })
 }
 
-export const setApiKey = (apiKey: string | null) => {
-  write(KEYS.apiKey, apiKey)
-  useSettings.setState({ apiKey })
+let initialization: Promise<void> | undefined
+
+/** 启动时完成原生 Key 读取后再显示界面，避免误弹首次设置。 */
+export const initializeSettings = (): Promise<void> => {
+  initialization ??= (async () => {
+    if (isNativeAndroid()) {
+      const apiKey = await migrateApiKey(nativeKeyStore, {
+        getItem: (key) => localStorage.getItem(key),
+        removeItem: (key) => localStorage.removeItem(key),
+      })
+      useSettings.setState({ apiKey })
+    }
+  })()
+  return initialization
+}
+
+let keyWrites: Promise<void> = Promise.resolve()
+
+export const setApiKey = (value: string | null): Promise<void> => {
+  const apiKey = value?.trim() || null
+  const task = keyWrites
+    .catch(() => {})
+    .then(async () => {
+      if (isNativeAndroid()) {
+        await nativeKeyStore.write(apiKey)
+        localStorage.removeItem(KEYS.apiKey)
+      } else {
+        write(KEYS.apiKey, apiKey)
+      }
+      // 持久化失败时不显示“已保存”，也不回退成明文存储。
+      useSettings.setState({ apiKey })
+    })
+  keyWrites = task
+  return task
 }
 
 export const setThinking = (thinking: boolean) => {

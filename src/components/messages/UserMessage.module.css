@@ -46,6 +46,18 @@
   }
 }
 
+@media not all and (min-width: 768px) {
+  .container.isFirst {
+    padding-top: 20px;
+  }
+
+  .container .bubble {
+    max-width: 86%;
+    padding: 10px 14px;
+    border-radius: 18px 18px 6px 18px;
+  }
+}
+
 .bottom {
   display: flex;
   align-items: center;

@@ -58,11 +58,13 @@ export const ReplyArea = memo(function ReplyArea({
   view,
   streaming,
   hasResponse,
+  animateOnMount,
 }: {
   message: AssistantMessage
   view: ReplyView
   streaming: boolean
   hasResponse: boolean
+  animateOnMount: boolean
 }) {
   useTranslate()
   const [open, setOpen] = useState(true)
@@ -78,13 +80,18 @@ export const ReplyArea = memo(function ReplyArea({
   return (
     <div className={styles.area}>
       {title ? (
-        <div className={styles.title} onClick={() => setOpen((value) => !value)}>
+        <button
+          type="button"
+          className={styles.title}
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
           <span className={clsx(styles.titleIcon, stopped && styles.stoppedIcon)}>
             <IconThinkOutline16 />
           </span>
           <span className={clsx(styles.titleText, titleActive && styles.shimmer)}>{title}</span>
           {open ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
-        </div>
+        </button>
       ) : null}
       {open || !title ? (
         <div className={styles.steps}>
@@ -96,6 +103,7 @@ export const ReplyArea = memo(function ReplyArea({
               sources={view.sources}
               streaming={streaming}
               isLast={index === view.steps.length - 1}
+              animateOnMount={animateOnMount}
             />
           ))}
         </div>
@@ -115,12 +123,14 @@ const StepItem = ({
   sources,
   streaming,
   isLast,
+  animateOnMount,
 }: {
   step: Step
   message: AssistantMessage
   sources: Source[]
   streaming: boolean
   isLast: boolean
+  animateOnMount: boolean
 }) => {
   switch (step.type) {
     case 'thinking': {
@@ -132,6 +142,8 @@ const StepItem = ({
           <Markdown
             content={step.blocks.map((block) => block.thinking).join('')}
             loading={thinking}
+            immediate={message.status === 'stopped' || message.status === 'error'}
+            animateOnMount={animateOnMount}
             cacheKey={`${message.id}-${step.key}`}
             disableLink
           />
@@ -144,6 +156,8 @@ const StepItem = ({
           <Markdown
             content={step.markdown}
             loading={streaming && isLast}
+            immediate={message.status === 'stopped' || message.status === 'error'}
+            animateOnMount={animateOnMount}
             cacheKey={`${message.id}-${step.key}`}
             disableLink={false}
             sources={sources}

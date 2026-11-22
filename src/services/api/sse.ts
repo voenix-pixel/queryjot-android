@@ -116,8 +116,11 @@ export async function* readServerSentEvents(
   const decoder = new ServerSentEventDecoder()
   let finished = false
   try {
+    // 订阅前就已中止的 signal 不会再触发 abort 事件。
+    signal?.throwIfAborted()
     for (;;) {
       const { done, value } = await reader.read()
+      signal?.throwIfAborted()
       if (done) {
         finished = true
         yield* decoder.push(textDecoder.decode())

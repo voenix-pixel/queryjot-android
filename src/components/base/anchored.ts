@@ -7,6 +7,7 @@ import {
   type MutableRefObject,
   type RefObject,
 } from 'react'
+import { registerDismissLayer } from '../../platform/dismissal.js'
 
 /** 浮层与视口边缘的最小间距 */
 export const VIEWPORT_PADDING = 8
@@ -222,8 +223,9 @@ export const useDismiss = (
         onDismissRef.current()
       }
     }
+    const layer = registerDismissLayer(() => onDismissRef.current())
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') {
+      if (event.key !== 'Escape' || !layer.isTop()) {
         return
       }
       if (captureEscape) {
@@ -234,6 +236,7 @@ export const useDismiss = (
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown, captureEscape)
     return () => {
+      layer.remove()
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown, captureEscape)
     }

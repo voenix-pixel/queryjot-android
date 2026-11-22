@@ -1,4 +1,5 @@
 .dialog {
+  --modal-enter-y: 14px;
   --modal-header-gap: 7px;
   width: 760px;
   height: 500px;
@@ -68,6 +69,18 @@
   margin-right: -24px;
   padding: 0 24px;
   overflow-y: auto;
+  animation: sectionEnter var(--app-motion-page) var(--app-motion-ease);
+}
+
+@keyframes sectionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .cell {
@@ -211,6 +224,10 @@
   padding-bottom: 4px;
 }
 
+.apiKey .label {
+  font-weight: 600;
+}
+
 .apiKeySaved,
 .apiKeyInput {
   display: flex;
@@ -290,12 +307,19 @@
 
 @media not all and (min-width: 768px) {
   .dialog {
+    --modal-enter-y: 24px;
+    --modal-enter-scale: 1;
+    --modal-header-gap: 4px;
+    --modal-title-size: 20px;
+    --modal-title-weight: 600;
     align-self: flex-end;
     width: 100%;
     max-width: none;
-    height: calc(100% - 64px);
+    height: calc(100% - 24px);
     max-height: 800px;
-    border-radius: 24px 24px 0 0;
+    padding: 12px 18px 8px;
+    border-radius: 26px 26px 0 0;
+    background: var(--dsw-alias-bg-base);
   }
 
   .dialogMain {
@@ -304,33 +328,63 @@
 
   .navigation {
     flex-direction: row;
+    gap: 4px;
     width: auto;
-    margin: 6px -4px;
-    padding: 4px 0;
-    overflow-x: auto;
+    margin: 4px 0 0;
+    padding: 4px;
+    border: 1px solid var(--chatbox-border);
+    border-radius: 16px;
+    background-color: var(--chatbox-surface);
   }
 
   .navItem {
-    flex: 1 0 auto;
+    flex: 1 1 0;
     justify-content: center;
     width: auto;
-    min-width: 108px;
+    min-height: 44px;
     margin: 0;
-    white-space: nowrap;
+    color: var(--dsw-alias-label-secondary);
 
-    &:first-child {
-      margin-left: 4px;
-    }
-
-    &:last-child {
-      margin-right: 4px;
+    &.navItemActive {
+      background-color: var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-brand-text);
+      font-weight: 600;
     }
   }
 
   .content {
-    padding-top: 24px;
-    padding-left: 0;
-    padding-bottom: env(safe-area-inset-bottom);
+    margin-right: -18px;
+    padding: 16px 18px calc(8px + env(safe-area-inset-bottom)) 0;
+  }
+
+  .theme {
+    margin-top: 0;
+  }
+
+  .themeOptions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .themeOption {
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    height: 66px;
+    padding: 6px;
+    border-color: var(--chatbox-border);
+
+    &.themeOptionSelected {
+      border-color: var(--dsw-alias-button-ghost-active-border);
+      background-color: var(--dsw-alias-button-ghost-active-fill);
+      color: var(--dsw-alias-brand-text);
+    }
+  }
+
+  .description,
+  .apiKeyMask {
+    color: var(--dsw-alias-label-secondary);
   }
 
   .text {
@@ -367,12 +421,16 @@
 
   .apiKeySaved,
   .apiKeyInput {
-    height: 52px;
-    padding: 0 12px 0 16px;
-    border: none;
-    border-radius: 40px;
+    height: 50px;
+    padding: 0 10px 0 14px;
+    border: 1px solid var(--chatbox-border);
+    border-radius: 16px;
     background-color: var(--dsw-specific-login-input);
     font-size: 16px;
+  }
+
+  .apiKeyInput:focus-within {
+    border-color: var(--dsw-alias-brand-primary);
   }
 
   .apiKeySaved svg {
@@ -388,15 +446,15 @@
 .mobileConfirm {
   display: block;
   flex-shrink: 0;
-  width: calc(100% - 16px);
-  height: 52px;
-  margin: 16px 8px 0;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
   border: none;
-  border-radius: 100px;
+  border-radius: 14px;
   background-color: var(--dsw-alias-button-primary-fill);
   color: var(--dsw-static-neutral-bluish-00);
   font: inherit;
-  font-size: 17px;
+  font-size: 15px;
   line-height: 24px;
   font-weight: 500;
   cursor: pointer;
