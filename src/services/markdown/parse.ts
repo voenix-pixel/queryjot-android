@@ -35,14 +35,20 @@ export function toMdAst(
   input: string,
   { sources, disableLink }: { sources: Source[] | undefined; disableLink: boolean }
 ): Root {
-  const ast = fromMarkdown(input, {
-    extensions: [
-      // codeIndented 语法导致有前导空格的列表无法正常渲染
-      { ...gfm(), disable: { null: ['codeIndented'] } },
-      math({ singleDollarTextMath: true }),
-    ],
-    mdastExtensions: [gfmFromMarkdown(), mathFromMarkdown()],
-  })
+  let ast: Root
+  try {
+    ast = fromMarkdown(input, {
+      extensions: [
+        // codeIndented 语法导致有前导空格的列表无法正常渲染
+        { ...gfm(), disable: { null: ['codeIndented'] } },
+        math({ singleDollarTextMath: true }),
+      ],
+      mdastExtensions: [gfmFromMarkdown(), mathFromMarkdown()],
+    })
+  } catch {
+    // 某一帧解析失败时显示这条消息的原文，下次内容更新会重新解析。
+    return { type: 'root', children: [{ type: 'paragraph', children: [text(input)] }] }
+  }
   if (sources) {
     const sourcesByIndex = new Map(sources.map((source) => [source.index, source]))
     findAndReplace(

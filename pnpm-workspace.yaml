@@ -1,0 +1,2 @@
+patchedDependencies:
+  micromark-extension-llm-math@3.1.0: patches/micromark-extension-llm-math@3.1.0.patch

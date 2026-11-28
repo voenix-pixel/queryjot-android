@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  micromark-extension-llm-math@3.1.0: dd256acc4fa0bae84e7aa432f7e8a54b7120d45f2c7b71baffb7a994c7638cc9
+
 importers:
 
   .:
@@ -73,7 +76,7 @@ importers:
         version: 3.0.0
       micromark-extension-llm-math:
         specifier: 3.1.0
-        version: 3.1.0
+        version: 3.1.0(patch_hash=dd256acc4fa0bae84e7aa432f7e8a54b7120d45f2c7b71baffb7a994c7638cc9)
       prismjs:
         specifier: 1.30.0
         version: 1.30.0
@@ -3327,7 +3330,7 @@ snapshots:
       micromark-util-combine-extensions: 2.0.0
       micromark-util-types: 2.0.3
 
-  micromark-extension-llm-math@3.1.0:
+  micromark-extension-llm-math@3.1.0(patch_hash=dd256acc4fa0bae84e7aa432f7e8a54b7120d45f2c7b71baffb7a994c7638cc9):
     dependencies:
       '@types/katex': 0.16.8
       devlop: 1.1.0

@@ -1,0 +1,28 @@
+diff --git a/dev/lib/math-tex-flow.js b/dev/lib/math-tex-flow.js
+index 622b88147b42687db3f353304d140dbb840fb3bc..ce85da8df61d793184b64c65224c55166f6375ab 100644
+--- a/dev/lib/math-tex-flow.js
++++ b/dev/lib/math-tex-flow.js
+@@ -284,6 +284,9 @@ function tokenizeMathFenced(effects, ok, nok) {
+      * @type {State}
+      */
+     function beforeSequenceClose(code) {
++      if (code !== codes.backslash) {
++        return nok(code)
++      }
+       effects.enter('mathFlowFence')
+       effects.enter('mathFlowFenceSequence')
+       effects.consume(code)
+diff --git a/lib/math-tex-flow.js b/lib/math-tex-flow.js
+index f56f35d895ac66a88cc87c37c4b83012679ebb84..d3c2513fd0fd9051afcbe933c70176b0b8355795 100644
+--- a/lib/math-tex-flow.js
++++ b/lib/math-tex-flow.js
+@@ -236,6 +236,9 @@ function tokenizeMathFenced(effects, ok, nok) {
+      * @type {State}
+      */
+     function beforeSequenceClose(code) {
++      if (code !== 92) {
++        return nok(code);
++      }
+       effects.enter('mathFlowFence');
+       effects.enter('mathFlowFenceSequence');
+       effects.consume(code);
