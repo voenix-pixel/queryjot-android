@@ -1,2 +1,5 @@
+allowBuilds:
+  esbuild@0.28.2: true
+
 patchedDependencies:
   micromark-extension-llm-math@3.1.0: patches/micromark-extension-llm-math@3.1.0.patch
