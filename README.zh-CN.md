@@ -4,9 +4,13 @@
 
 QueryJot 是基于 DeepSeek chat-demo 的非官方 Android 客户端，支持拍题、阅读长回答、选段追问和单对话 Markdown 导出。[上游仓库](https://github.com/deepseek-ai/chat-demo)
 
-首次使用时，请在设置中填写自己的 DeepSeek API Key。[上游网页演示](https://deepseek-ai.github.io/chat-demo/)
+## 安装 Android 版
 
-## 运行
+从 [GitHub 最新版本](https://github.com/voenix-pixel/queryjot-android/releases/latest)下载 `QueryJot-*-release.apk`，在手机上打开安装。安装要求为 Android 7.0 及以上和 Android System WebView 105 及以上。首次聊天前，请在设置中填写自己的 DeepSeek API Key。已安装同签名版本时，可直接覆盖安装以保留本机历史。
+
+## 运行网页版
+
+[上游网页演示](https://deepseek-ai.github.io/chat-demo/)
 
 准备 Node.js 22.12+ 和 pnpm，在 QueryJot 项目目录中运行。
 
@@ -35,7 +39,7 @@ pnpm build
 
 ## 数据
 
-API Key 和设置保存在浏览器 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会提交给配置的 API 服务。
+Android 版使用 Android Keystore 保护 API Key，网页版将 Key 保存在 localStorage。会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会提交给配置的 API 服务。
 
 设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部本地会话和附件；导出包含会话与本地可用的图片原件，不包含 API Key、设置或非图片附件原件。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
 
@@ -67,6 +71,10 @@ src/
     speech/            录音与朗读
   utils/               通用工具
 ```
+
+## 贡献
+
+欢迎提交 PR。环境准备和本地检查方法见[贡献指南](CONTRIBUTING.md)。
 
 ## 许可证
 

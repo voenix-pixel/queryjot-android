@@ -4,9 +4,13 @@ English | [简体中文](README.zh-CN.md)
 
 QueryJot is an unofficial Android client built on DeepSeek chat-demo. You can photograph a question, read the answer, ask about a selected passage, and export a conversation as Markdown. [Upstream repository](https://github.com/deepseek-ai/chat-demo)
 
-Enter your DeepSeek API key in Settings before your first chat. [Upstream web demo](https://deepseek-ai.github.io/chat-demo/)
+## Install on Android
 
-## Getting started
+Download the `QueryJot-*-release.apk` asset from the [latest GitHub Release](https://github.com/voenix-pixel/queryjot-android/releases/latest). The APK requires Android 7.0 or later and Android System WebView 105 or later. Open it on your device and enter your own DeepSeek API key in Settings before your first chat. If you already have a version signed with the same certificate, install the APK over it to keep your local history.
+
+## Run the web app
+
+[Upstream web demo](https://deepseek-ai.github.io/chat-demo/)
 
 Install Node.js 22.12+ and pnpm, then run these commands from the QueryJot project directory.
 
@@ -35,7 +39,7 @@ The output is written to `dist/`. Deploy it to a static web server or open `dist
 
 ## Data and storage
 
-Your API key and settings are stored in the browser's localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content to the configured API service.
+QueryJot stores your API key using Android Keystore. The web app stores the key in localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content to the configured API service.
 
 History import and export in Settings use ZIP archives. After confirmation and successful validation, importing replaces all local conversations and attachments. Exports include conversations and locally available original images, but exclude API keys, settings, and original non-image attachments. See the [history import/export documentation (Chinese)](src/services/chat/history/README.md) for the archive format and preservation details.
 
@@ -67,6 +71,10 @@ src/
     speech/            Audio recording and read-aloud playback
   utils/               Shared utilities
 ```
+
+## Contributing
+
+Pull requests are welcome. See the [contribution guide](CONTRIBUTING.md) for setup and local checks.
 
 ## License
 
