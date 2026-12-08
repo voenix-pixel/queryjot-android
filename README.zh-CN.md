@@ -2,11 +2,27 @@
 
 [English](README.md) | 简体中文
 
-QueryJot 是基于 DeepSeek chat-demo 的非官方 Android 客户端，支持拍题、阅读长回答、选段追问和单对话 Markdown 导出。[上游仓库](https://github.com/deepseek-ai/chat-demo)
+QueryJot 是基于 DeepSeek chat-demo 的非官方 Android 客户端。[上游仓库](https://github.com/deepseek-ai/chat-demo)
 
-## 安装 Android 版
+**[下载 Android APK · v0.1.8 预览版](https://github.com/voenix-pixel/queryjot-android/releases/download/v0.1.8/QueryJot-0.1.8-release.apk)** · [发布说明与 SHA-256](https://github.com/voenix-pixel/queryjot-android/releases/tag/v0.1.8)
 
-从 [GitHub 最新版本](https://github.com/voenix-pixel/queryjot-android/releases/latest)下载 `QueryJot-*-release.apk`，在手机上打开安装。安装要求为 Android 7.0 及以上和 Android System WebView 105 及以上。首次聊天前，请在设置中填写自己的 DeepSeek API Key。已安装同签名版本时，可直接覆盖安装以保留本机历史。
+**请自备 DeepSeek API Key，并在设置中填写。** 聊天记录保存在本机，发送的文字和附件会交由 DeepSeek 处理。
+
+### 拍题 → 阅读长回答 → 选段追问
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/capture-question.png" width="220" alt="在 Android 系统相机中对准一道示例数学题"><br>拍题</td>
+    <td align="center"><img src="docs/screenshots/read-answer.png" width="220" alt="QueryJot 展示含公式和解题步骤的回答"><br>阅读长回答</td>
+    <td align="center"><img src="docs/screenshots/quote-follow-up.png" width="220" alt="QueryJot 输入框中显示已引用的句子与追问草稿"><br>选段追问</td>
+  </tr>
+</table>
+
+截图来自 Android 模拟器，使用示例题目与模拟回答。
+
+## 安装与升级
+
+在手机上打开下载的 APK。安装要求为 Android 7.0 及以上和 Android System WebView 105 及以上。已安装同签名版本时，可直接覆盖安装以保留本机历史。
 
 ## 运行网页版
 

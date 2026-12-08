@@ -2,11 +2,27 @@
 
 English | [简体中文](README.zh-CN.md)
 
-QueryJot is an unofficial Android client built on DeepSeek chat-demo. You can photograph a question, read the answer, ask about a selected passage, and export a conversation as Markdown. [Upstream repository](https://github.com/deepseek-ai/chat-demo)
+QueryJot is an unofficial Android client built on DeepSeek chat-demo. [Upstream repository](https://github.com/deepseek-ai/chat-demo)
 
-## Install on Android
+**[Download Android APK · v0.1.8 Preview](https://github.com/voenix-pixel/queryjot-android/releases/download/v0.1.8/QueryJot-0.1.8-release.apk)** · [Release notes and SHA-256](https://github.com/voenix-pixel/queryjot-android/releases/tag/v0.1.8)
 
-Download the `QueryJot-*-release.apk` asset from the [latest GitHub Release](https://github.com/voenix-pixel/queryjot-android/releases/latest). The APK requires Android 7.0 or later and Android System WebView 105 or later. Open it on your device and enter your own DeepSeek API key in Settings before your first chat. If you already have a version signed with the same certificate, install the APK over it to keep your local history.
+**Bring your own DeepSeek API key.** Add it in Settings. Chat history stays on your device. Messages and attachments you send are processed by DeepSeek.
+
+### Photograph a question → Read a detailed answer → Quote a passage and follow up
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/capture-question.png" width="220" alt="Android camera pointed at a sample math problem"><br>Photograph a question</td>
+    <td align="center"><img src="docs/screenshots/read-answer.png" width="220" alt="QueryJot displaying a worked answer with a formula"><br>Read a detailed answer</td>
+    <td align="center"><img src="docs/screenshots/quote-follow-up.png" width="220" alt="A quoted sentence and a follow-up question in the QueryJot composer"><br>Quote and follow up</td>
+  </tr>
+</table>
+
+The Android emulator screenshots use a sample question and a simulated reply.
+
+## Install and upgrade
+
+Open the downloaded APK on Android 7.0 or later with Android System WebView 105 or later. If you already have a version signed with the same certificate, install the APK over it to keep your local history.
 
 ## Run the web app
 
