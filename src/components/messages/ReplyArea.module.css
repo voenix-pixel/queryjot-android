@@ -58,6 +58,28 @@
   font: var(--dsw-font-markdown-base);
 }
 
+.thinkingPreview {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  max-height: 96px;
+  margin-inline-start: 8px;
+  padding: 5px 0 5px 14px;
+  overflow: hidden;
+  border-inline-start: 1px solid var(--dsw-alias-label-dimmed);
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-markdown-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 65%, transparent);
+
+  > span {
+    flex: none;
+  }
+}
+
 .shimmer {
   color: transparent;
   background: linear-gradient(

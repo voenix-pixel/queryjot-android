@@ -1,13 +1,45 @@
 import clsx from 'clsx'
 import { memo, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
-import { IconEditOutline16, IconEllipsisOutline16, IconTrashOutline16 } from '../base/icons.js'
-import { renameSession, selectSession } from '../../services/chat/store.js'
+import { saveMarkdownFile } from '../../platform/files.js'
+import {
+  IconDownloadOutline16,
+  IconEditOutline16,
+  IconEllipsisOutline16,
+  IconPinOutline16,
+  IconTrashOutline16,
+} from '../base/icons.js'
+import {
+  exportSessionMarkdown,
+  renameSession,
+  selectSession,
+  setSessionPinned,
+} from '../../services/chat/store.js'
 import type { SessionSummary } from '../../services/chat/types.js'
 import { IconButton } from '../base/IconButton.js'
 import { Menu } from '../base/Menu.js'
+import { showToast } from '../base/toastState.js'
 import { closeMobileSider } from './mobileSiderState.js'
 import styles from './SessionItem.module.css'
+
+let exportingMarkdown = false
+
+const exportMarkdown = async (id: string) => {
+  if (exportingMarkdown) {
+    return
+  }
+  exportingMarkdown = true
+  try {
+    const { name, content } = await exportSessionMarkdown(id)
+    if (await saveMarkdownFile(name, content)) {
+      showToast({ key: 'sessionMarkdownSaved' })
+    }
+  } catch {
+    showToast({ key: 'sessionMarkdownFailed', type: 'error' })
+  } finally {
+    exportingMarkdown = false
+  }
+}
 
 export const SessionItem = memo(function SessionItem({
   session,
@@ -59,6 +91,24 @@ export const SessionItem = memo(function SessionItem({
       <div className={styles.action} onClick={(event) => event.stopPropagation()}>
         <Menu
           options={[
+            {
+              key: 'pin',
+              label: t(session.pinned ? 'sessionUnpin' : 'sessionPin'),
+              icon: <IconPinOutline16 />,
+              onSelect: () => {
+                void setSessionPinned(session.id, !session.pinned).then((saved) => {
+                  if (!saved) {
+                    showToast({ key: 'sessionPinUpdateFailed', type: 'error' })
+                  }
+                })
+              },
+            },
+            {
+              key: 'markdown',
+              label: t('sessionExportMarkdown'),
+              icon: <IconDownloadOutline16 />,
+              onSelect: () => void exportMarkdown(session.id),
+            },
             {
               key: 'rename',
               label: t('sessionItemMenuRenameOption'),

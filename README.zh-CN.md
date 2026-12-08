@@ -1,18 +1,16 @@
-# chat-demo
+# QueryJot
 
 [English](README.md) | 简体中文
 
-基于 DeepSeek API 的静态聊天示例。无需应用后端，浏览器直接请求配置的 API 服务。
+QueryJot 是基于 DeepSeek chat-demo 的非官方 Android 客户端，支持拍题、阅读长回答、选段追问和单对话 Markdown 导出。[上游仓库](https://github.com/deepseek-ai/chat-demo)
 
-点击 [在线体验](https://deepseek-ai.github.io/chat-demo/) 即可使用，也可以前往 [Releases](https://github.com/deepseek-ai/deepseek-chat-demo/releases) 下载压缩包，解压后双击 `index.html` 在本地使用，无需安装或构建。首次使用时，请在设置中填写 API Key。
+首次使用时，请在设置中填写自己的 DeepSeek API Key。[上游网页演示](https://deepseek-ai.github.io/chat-demo/)
 
 ## 运行
 
-准备 Node.js 22.12+ 和 pnpm：
+准备 Node.js 22.12+ 和 pnpm，在 QueryJot 项目目录中运行。
 
 ```sh
-git clone https://github.com/deepseek-ai/chat-demo.git
-cd chat-demo
 pnpm install
 pnpm dev
 ```

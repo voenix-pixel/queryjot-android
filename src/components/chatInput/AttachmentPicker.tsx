@@ -1,4 +1,5 @@
 import { useTranslate } from '../../i18n/index.js'
+import { isNativeAndroid } from '../../platform/runtime.js'
 import { IconChevronRightOutline14 } from '../base/icons.js'
 import { Modal } from '../base/Modal.js'
 import { usePresence } from '../base/motion.js'
@@ -11,7 +12,7 @@ export const AttachmentPicker = ({
 }: {
   open: boolean
   onClose: () => void
-  onPick: (kind: 'image' | 'file') => void
+  onPick: (kind: 'camera' | 'image' | 'file') => void
 }) => {
   const t = useTranslate()
   const present = usePresence(open)
@@ -24,6 +25,28 @@ export const AttachmentPicker = ({
       onClose={onClose}
     >
       <div className={styles.options}>
+        {isNativeAndroid() ? (
+          <button type="button" className={styles.option} onClick={() => onPick('camera')}>
+            <span className={styles.icon}>
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <path
+                  d="M5 8h4l2-3h6l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+                <circle cx="14" cy="15" r="4" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+            </span>
+            <span className={styles.optionText}>
+              <span className={styles.label}>{t('attachmentCamera')}</span>
+              <span className={styles.hint}>{t('attachmentCameraHint')}</span>
+            </span>
+            <span className={styles.chevron} aria-hidden="true">
+              <IconChevronRightOutline14 />
+            </span>
+          </button>
+        ) : null}
         <button type="button" className={styles.option} onClick={() => onPick('image')}>
           <span className={styles.icon}>
             <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">

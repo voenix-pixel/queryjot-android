@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'com.voenix.flashchat',
-  appName: 'ChatBox',
+  appName: 'QueryJot',
   webDir: 'dist',
   // 固定本地 origin，覆盖安装时继续读取同一份 IndexedDB。
   server: { hostname: 'localhost', androidScheme: 'https' },

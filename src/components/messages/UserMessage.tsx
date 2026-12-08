@@ -1,6 +1,6 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
 import { IconEditOutline16 } from '../base/icons.js'
 import { editMessage, retryUpload } from '../../services/chat/store.js'
@@ -14,6 +14,7 @@ import {
   type SelectMessageVersion,
 } from './BranchSwitcher.js'
 import { MessageFile } from './MessageFile.js'
+import { ImageViewer } from './ImageViewer.js'
 import { CopyButton } from './CopyButton.js'
 import styles from './UserMessage.module.css'
 
@@ -40,6 +41,8 @@ export const UserMessage = memo(function UserMessage({
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(message.content)
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const closePreview = useCallback(() => setPreviewId(null), [])
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const isMobile = useIsMobile()
   const canSend = !busy && (draft.trim() !== '' || message.files.length > 0)
@@ -75,10 +78,18 @@ export const UserMessage = memo(function UserMessage({
             <MessageFile
               key={file.id}
               file={file}
+              onOpenImage={() => setPreviewId(file.id)}
               onRetry={retryUploadId ? () => retryUpload(sessionId, retryUploadId) : null}
             />
           ))}
         </div>
+      ) : null}
+      {previewId !== null ? (
+        <ImageViewer
+          files={message.files.filter((file) => file.isImage)}
+          initialId={previewId}
+          onClose={closePreview}
+        />
       ) : null}
       {editing ? (
         <div className={styles.editor}>
@@ -114,7 +125,9 @@ export const UserMessage = memo(function UserMessage({
         </div>
       ) : (
         <>
-          {message.content ? <div className={styles.bubble}>{message.content}</div> : null}
+          {message.content ? (
+            <div className={clsx(styles.bubble, 'message-quote-source')}>{message.content}</div>
+          ) : null}
           <div className={styles.bottom}>
             <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
               {message.content ? <CopyButton text={message.content} /> : null}

@@ -81,6 +81,14 @@
   }
 }
 
+.noticeRetry {
+  flex-shrink: 0;
+
+  @media (max-width: 767px) {
+    min-height: 44px;
+  }
+}
+
 .bottom {
   position: relative;
   left: -6px;

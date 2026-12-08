@@ -52,20 +52,22 @@ export class TextReveal {
 
   advance(now: number) {
     if (!this.pending) {
-      return
+      return false
     }
     if (this.lastFrame === null) {
       this.lastFrame = now
-      return
+      return false
     }
     // A stalled frame must not release a large burst. Long replies catch up gently.
     const elapsed = Math.max(0, Math.min(64, now - this.lastFrame))
     this.lastFrame = now
     const backlog = this.target.length - this.position
-    const rate = Math.min(80, 40 + Math.max(0, backlog - 120) / 8)
+    // Stretch a small buffer across gaps in the stream and finish the tail promptly.
+    const rate = Math.min(90, (this.streaming ? 10 : 30) + backlog * 3)
     this.credit += (elapsed * rate) / 1000
     const count = Math.floor(this.credit)
     this.credit -= count
+    const before = this.position
     for (let index = 0; index < count && this.pending; index += 1) {
       // Citation markers are renderer metadata, not text to type out.
       const citation = this.target.startsWith('[citation:', this.position)
@@ -85,5 +87,6 @@ export class TextReveal {
       this.lastFrame = null
       this.credit = 0
     }
+    return this.position !== before
   }
 }

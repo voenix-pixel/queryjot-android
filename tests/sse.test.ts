@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readServerSentEvents } from '../src/services/api/sse.js'
+import { SseReadError, readServerSentEvents } from '../src/services/api/sse.js'
 
 test('逐字节传输仍能还原中文、emoji、多行 data 与 CRLF', async () => {
   const bytes = new TextEncoder().encode(
@@ -82,5 +82,29 @@ test('调用方提前结束消费时取消底层流', async () => {
     break
   }
   assert.equal(cancelled, true)
+  assert.equal(stream.locked, false)
+})
+
+test('连接断开时，完整事件先交给调用方，再报告读取中断', async () => {
+  const networkError = new TypeError('mock disconnected stream')
+  let first = true
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (first) {
+        first = false
+        controller.enqueue(new TextEncoder().encode('data: 已收到的内容\n\n'))
+      } else {
+        controller.error(networkError)
+      }
+    },
+  })
+  const events = readServerSentEvents(stream)
+  const event = await events.next()
+  assert.equal(event.done, false)
+  assert.equal(event.value?.data, '已收到的内容')
+  await assert.rejects(
+    events.next(),
+    (error) => error instanceof SseReadError && error.cause === networkError
+  )
   assert.equal(stream.locked, false)
 })

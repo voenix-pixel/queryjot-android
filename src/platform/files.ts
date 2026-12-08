@@ -1,4 +1,26 @@
+import { registerPlugin } from '@capacitor/core'
 import { isNativeAndroid } from './runtime.js'
+
+const markdownExport = registerPlugin<{
+  save(options: { name: string; content: string }): Promise<{ saved: boolean }>
+}>('MarkdownExport')
+
+const downloadFile = (name: string, blob: Blob) => {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+export const saveMarkdownFile = async (name: string, content: string): Promise<boolean> => {
+  if (isNativeAndroid()) {
+    return (await markdownExport.save({ name, content })).saved
+  }
+  downloadFile(name, new Blob([content], { type: 'text/markdown;charset=utf-8' }))
+  return true
+}
 
 const readBase64 = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -11,12 +33,7 @@ const readBase64 = (blob: Blob): Promise<string> =>
 /** Android 使用系统分享/保存面板，网页继续使用下载链接。 */
 export const saveExportFile = async (name: string, blob: Blob): Promise<void> => {
   if (!isNativeAndroid()) {
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    downloadFile(name, blob)
     return
   }
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([

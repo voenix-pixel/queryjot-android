@@ -1,6 +1,7 @@
 import clsx from 'clsx'
-import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
+  IconCloseOutline16,
   IconGlobeLanguageOutline14,
   IconSendOutline16,
   IconStopFill16,
@@ -16,9 +17,11 @@ import {
   prepareDraftMessage,
   removeDraftAttachment,
   retryDraftAttachment,
+  setDraftQuote,
   setDraftText,
   useDrafts,
 } from '../../services/chat/drafts.js'
+import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
@@ -30,16 +33,31 @@ import { AttachmentPicker } from './AttachmentPicker.js'
 import { useTranslate } from '../../i18n/index.js'
 import styles from './ChatInput.module.css'
 
+const quoteSource = (node: Node) =>
+  (node instanceof Element ? node : node.parentElement)?.closest('.message-quote-source')
+
+const readQuoteSelection = () => {
+  const selection = document.getSelection()
+  if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
+    return ''
+  }
+  const range = selection.getRangeAt(0)
+  const source = quoteSource(range.startContainer)
+  return source?.isConnected && source === quoteSource(range.endContainer)
+    ? selection.toString().trim()
+    : ''
+}
+
 /** 输入框：文字、文件、深度思考、联网搜索和发送 / 停止。 */
 export const ChatInput = memo(function ChatInput({ sessionId }: { sessionId: string | null }) {
-  // 切换目标时释放 DOM 状态；文字与附件由草稿服务保留。
+  // 切换目标时释放 DOM 状态，草稿由草稿服务保留。
   return <Input key={sessionId === null ? 'new' : `session:${sessionId}`} sessionId={sessionId} />
 })
 
 const Input = ({ sessionId }: { sessionId: string | null }) => {
   const t = useTranslate()
   const draft = useDrafts((state) => state.drafts.get(sessionId) ?? EMPTY_DRAFT)
-  const { text, attachments } = draft
+  const { text, quote, attachments } = draft
   const setText = (value: string) => setDraftText(sessionId, value)
   const draftReady = useUploads((state) => prepareDraftMessage(draft, state.tasks) !== null)
   const streaming = useChatStore(
@@ -51,9 +69,20 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const search = useSettings((state) => state.search)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [quoteSelection, setQuoteSelection] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const togglesRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (sessionId === null) {
+      return
+    }
+    const updateSelection = () => setQuoteSelection(readQuoteSelection())
+    document.addEventListener('selectionchange', updateSelection)
+    return () => document.removeEventListener('selectionchange', updateSelection)
+  }, [sessionId])
 
   useLayoutEffect(() => {
     const toggles = togglesRef.current
@@ -80,6 +109,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (error) {
       showToast(error)
     }
+  }
+  const acceptInputFiles = ({ currentTarget }: ChangeEvent<HTMLInputElement>) => {
+    acceptFiles(Array.from(currentTarget.files ?? []))
+    currentTarget.value = ''
   }
   const retryFile = useCallback(
     (id: string) => {
@@ -120,7 +153,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     }
   }
 
-  return (
+  const composer = (
     <div
       className={clsx(styles.wrapper, sessionId === null ? styles.home : styles.session)}
       onClick={(event) => {
@@ -129,6 +162,23 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         }
       }}
     >
+      {quote ? (
+        <div className={styles.quote}>
+          <span className={styles.quoteLabel}>{t('quotedText')}</span>
+          <span className={styles.quoteText}>{quote}</span>
+          <IconButton
+            size="xl"
+            icon={<IconCloseOutline16 />}
+            aria-label={t('removeQuote')}
+            disabled={importingHistory}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setDraftQuote(sessionId, '')
+              textareaRef.current?.focus({ preventScroll: true })
+            }}
+          />
+        </div>
+      ) : null}
       <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
       <div className={styles.textareaWrapper}>
         <textarea
@@ -217,15 +267,20 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             onClick={() => ensureApiKey() && setPickerOpen(true)}
           />
           <input
+            ref={cameraInputRef}
+            type="file"
+            hidden
+            accept="image/*"
+            capture="environment"
+            onChange={acceptInputFiles}
+          />
+          <input
             ref={imageInputRef}
             type="file"
             multiple
             hidden
             accept="image/*"
-            onChange={(event) => {
-              acceptFiles(Array.from(event.target.files ?? []))
-              event.target.value = ''
-            }}
+            onChange={acceptInputFiles}
           />
           <input
             ref={fileInputRef}
@@ -233,10 +288,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             multiple
             hidden
             accept={ACCEPT}
-            onChange={(event) => {
-              acceptFiles(Array.from(event.target.files ?? []))
-              event.target.value = ''
-            }}
+            onChange={acceptInputFiles}
           />
           {streaming && sessionId ? (
             <button
@@ -268,10 +320,31 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         onClose={() => setPickerOpen(false)}
         onPick={(kind) => {
           setPickerOpen(false)
-          const input = kind === 'image' ? imageInputRef.current : fileInputRef.current
-          input?.click()
+          const inputs = { camera: cameraInputRef, image: imageInputRef, file: fileInputRef }
+          inputs[kind].current?.click()
         }}
       />
     </div>
+  )
+
+  return (
+    <>
+      {quoteSelection && !importingHistory ? (
+        <Button
+          size="m"
+          className={styles.quoteAction}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => {
+            setDraftQuote(sessionId, quoteSelection)
+            document.getSelection()?.removeAllRanges()
+            setQuoteSelection('')
+            textareaRef.current?.focus({ preventScroll: true })
+          }}
+        >
+          {t('quoteSelection')}
+        </Button>
+      ) : null}
+      {composer}
+    </>
   )
 }

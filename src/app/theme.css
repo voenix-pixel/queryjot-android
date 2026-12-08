@@ -174,9 +174,9 @@ body {
   --dsw-specific-menu: var(--dsw-alias-bg-layer-3);
   --dsw-alias-tooltip-bg: var(--dsw-static-neutral-bluish-850);
   --dsw-specific-selector: var(--dsw-static-neutral-bluish-75);
-  --dsw-specific-sidebar-fill: #f8f9fc;
+  --dsw-specific-sidebar-fill: #eef1f6;
   --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-static-blue-100);
-  --dsw-specific-sidebar-nav-item-hover: var(--dsw-static-neutral-bluish-75);
+  --dsw-specific-sidebar-nav-item-hover: var(--dsw-alias-interactive-bg-hover);
 }
 
 body[data-ds-dark-theme] {
@@ -225,7 +225,7 @@ body[data-ds-dark-theme] {
   --dsw-specific-menu: var(--dsw-alias-bg-layer-3);
   --dsw-alias-tooltip-bg: var(--dsw-static-neutral-bluish-750);
   --dsw-specific-selector: var(--dsw-static-neutral-bluish-750);
-  --dsw-specific-sidebar-fill: var(--dsw-static-neutral-bluish-900);
+  --dsw-specific-sidebar-fill: var(--dsw-static-neutral-bluish-1000);
   --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-static-neutral-bluish-800);
   --dsw-specific-sidebar-nav-item-hover: var(--dsw-static-neutral-bluish-850);
 }
@@ -248,40 +248,56 @@ body[data-ds-dark-theme] {
     --dsw-alias-button-primary-fill: #3659df;
     --dsw-alias-button-primary-hover: #3b5fea;
     --dsw-specific-bubble: #242e47;
-    --dsw-specific-sidebar-fill: #1b1e25;
   }
 }
 
 body {
+  --chat-font-scale: 1;
   --dsw-shadow-lv3:
     0 0 1px 0 rgba(0, 0, 0, 0.2), 0 0 4px 0 rgba(0, 0, 0, 0.02), 0 12px 32px 0 rgba(0, 0, 0, 0.08);
 }
 
+/* 重新解析对话内的 Markdown 字号，其他区域使用 body 的标准比例。 */
+body,
+[data-chat-font-size] {
+  --dsw-font-markdown-h1: 700 calc(24px * var(--chat-font-scale)) /
+    calc(34px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-h2: 700 calc(22px * var(--chat-font-scale)) /
+    calc(32px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-h3: 700 calc(20px * var(--chat-font-scale)) /
+    calc(30px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-h4: 600 calc(16px * var(--chat-font-scale)) /
+    calc(28px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-base: calc(16px * var(--chat-font-scale)) /
+    calc(28px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-base-strong: 600 calc(16px * var(--chat-font-scale)) /
+    calc(28px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-table: calc(15px * var(--chat-font-scale)) /
+    calc(25px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-table-head: 500 calc(15px * var(--chat-font-scale)) /
+    calc(25px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-small: calc(14px * var(--chat-font-scale)) /
+    calc(24px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-small-strong: 600 calc(14px * var(--chat-font-scale)) /
+    calc(24px * var(--chat-font-scale)) var(--dsw-font-family);
+
+  --dsw-font-markdown-code: calc(14px * var(--chat-font-scale)) /
+    calc(22px * var(--chat-font-scale)) var(--ds-font-family-code);
+
+  --dsw-font-markdown-code-block: calc(13px * var(--chat-font-scale)) /
+    calc(22px * var(--chat-font-scale)) var(--ds-font-family-code);
+}
+
 body {
-  --dsw-font-markdown-h1: 700 24px/34px var(--dsw-font-family);
-
-  --dsw-font-markdown-h2: 700 22px/32px var(--dsw-font-family);
-
-  --dsw-font-markdown-h3: 700 20px/30px var(--dsw-font-family);
-
-  --dsw-font-markdown-h4: 600 16px/28px var(--dsw-font-family);
-
-  --dsw-font-markdown-base: 16px/28px var(--dsw-font-family);
-
-  --dsw-font-markdown-base-strong: 600 16px/28px var(--dsw-font-family);
-
-  --dsw-font-markdown-table: 15px/25px var(--dsw-font-family);
-
-  --dsw-font-markdown-table-head: 500 15px/25px var(--dsw-font-family);
-
-  --dsw-font-markdown-small: 14px/24px var(--dsw-font-family);
-
-  --dsw-font-markdown-small-strong: 600 14px/24px var(--dsw-font-family);
-
-  --dsw-font-markdown-code: 14px/22px var(--ds-font-family-code);
-
-  --dsw-font-markdown-code-block: 13px/22px var(--ds-font-family-code);
-
   --dsw-font-s-strong-14: 500 14px/22px var(--dsw-font-family);
 
   --dsw-font-xs-13: 13px/20px var(--dsw-font-family);

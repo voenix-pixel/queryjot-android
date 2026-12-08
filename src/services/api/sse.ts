@@ -15,6 +15,13 @@ export type ServerSentEvent = {
   lastEventId: string
 }
 
+export class SseReadError extends Error {
+  constructor(cause: unknown) {
+    super('Could not read the event stream', { cause })
+    this.name = 'SseReadError'
+  }
+}
+
 const LINE_BREAK = /\r\n|\r|\n/g
 
 export class ServerSentEventDecoder {
@@ -119,7 +126,10 @@ export async function* readServerSentEvents(
     // 订阅前就已中止的 signal 不会再触发 abort 事件。
     signal?.throwIfAborted()
     for (;;) {
-      const { done, value } = await reader.read()
+      const { done, value } = await reader.read().catch((error: unknown) => {
+        signal?.throwIfAborted()
+        throw new SseReadError(error)
+      })
       signal?.throwIfAborted()
       if (done) {
         finished = true

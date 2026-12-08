@@ -2,18 +2,20 @@ import { create } from 'zustand'
 import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
 import { API_KEY_STORAGE_KEY, migrateApiKey } from '../platform/apiKeyStorage.js'
-import { isNativeAndroid, nativeKeyStore } from '../platform/runtime.js'
+import { isNativeAndroid, nativeChatPreferences, nativeKeyStore } from '../platform/runtime.js'
 
 export type Locale = 'zh-CN' | 'en-US'
 
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
+export type ChatFontSize = 'small' | 'standard' | 'large'
 
-/** 普通设置保存在 localStorage；Android 的 API Key 由原生加密存储管理。 */
+/** 普通设置保存在 localStorage；Android 使用原生存储管理 API Key 和对话字号。 */
 type Settings = {
   apiKey: string | null
   locale: Locale
   themePreference: ThemePreference
+  chatFontSize: ChatFontSize
   location: UserLocation | null
   ttsVoice: TtsVoice
   thinking: boolean
@@ -26,6 +28,7 @@ const KEYS = {
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
+  chatFontSize: 'chat-demo:chat-font-size',
   ttsVoice: 'chat-demo:tts-voice',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
@@ -86,6 +89,9 @@ const initialThemePreference = (): ThemePreference => {
   return saved === 'light' || saved === 'dark' ? saved : 'system'
 }
 
+const normalizeChatFontSize = (saved: string | null): ChatFontSize =>
+  saved === 'small' || saved === 'large' ? saved : 'standard'
+
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
@@ -94,6 +100,7 @@ export const useSettings = create<Settings>(() => ({
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
+  chatFontSize: normalizeChatFontSize(read(KEYS.chatFontSize)),
   ttsVoice: initialTtsVoice(),
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
@@ -116,6 +123,23 @@ export const setThemePreference = (themePreference: ThemePreference) => {
   useSettings.setState({ themePreference })
 }
 
+let chatFontSizeWrites: Promise<void> = Promise.resolve()
+
+export const setChatFontSize = (chatFontSize: ChatFontSize): Promise<void> => {
+  const task = chatFontSizeWrites
+    .catch(() => {})
+    .then(async () => {
+      if (isNativeAndroid()) {
+        await nativeChatPreferences.writeFontSize(chatFontSize)
+      } else {
+        write(KEYS.chatFontSize, chatFontSize)
+      }
+      useSettings.setState({ chatFontSize })
+    })
+  chatFontSizeWrites = task
+  return task
+}
+
 export const setTtsVoice = (ttsVoice: TtsVoice) => {
   write(KEYS.ttsVoice, ttsVoice)
   useSettings.setState({ ttsVoice })
@@ -127,11 +151,21 @@ let initialization: Promise<void> | undefined
 export const initializeSettings = (): Promise<void> => {
   initialization ??= (async () => {
     if (isNativeAndroid()) {
-      const apiKey = await migrateApiKey(nativeKeyStore, {
+      const apiKey = migrateApiKey(nativeKeyStore, {
         getItem: (key) => localStorage.getItem(key),
         removeItem: (key) => localStorage.removeItem(key),
-      })
-      useSettings.setState({ apiKey })
+      }).then((value) => useSettings.setState({ apiKey: value }))
+      const chatFontSize = nativeChatPreferences
+        .readFontSize()
+        .then((value) => {
+          if (value !== null) {
+            useSettings.setState({ chatFontSize: normalizeChatFontSize(value) })
+          }
+        })
+        .catch(() => {
+          // 保留兼容旧设置的字号，原生字号读取失败不影响启动。
+        })
+      await Promise.all([apiKey, chatFontSize])
     }
   })()
   return initialization

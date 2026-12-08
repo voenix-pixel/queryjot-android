@@ -30,6 +30,7 @@ import {
 } from '../../services/chat/view.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { Markdown } from '../markdown/Markdown.js'
+import { usePacedText } from '../markdown/usePacedText.js'
 import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
 import styles from './ReplyArea.module.css'
@@ -67,15 +68,21 @@ export const ReplyArea = memo(function ReplyArea({
   animateOnMount: boolean
 }) {
   useTranslate()
-  const [open, setOpen] = useState(true)
+  const [openOverride, setOpenOverride] = useState<boolean | null>(null)
+  const open = openOverride === true
   const titleActive = streaming && !hasResponse
   useTicker(titleActive, 1000)
   if (view.steps.length === 0 && !(message.thinking && streaming)) {
     return null
   }
-  // 未记录请求开关时，按是否有思考内容显示标题。
-  const thinking = message.thinking ?? view.steps.some((step) => step.type === 'thinking')
-  const title = thinking ? getAreaTitle(view, streaming, Date.now(), hasResponse) : null
+  const thinking = view.steps.findLast((step) => step.type === 'thinking')
+  const title =
+    message.thinking || thinking ? getAreaTitle(view, streaming, Date.now(), hasResponse) : null
+  // 默认只显示最近的思考片段；完整时间线在用户展开后渲染。
+  const preview =
+    openOverride === null && titleActive
+      ? thinking?.blocks.findLast((block) => block.thinking.trimEnd())?.thinking
+      : undefined
   const stopped = !streaming && !hasResponse
   return (
     <div className={styles.area}>
@@ -84,7 +91,7 @@ export const ReplyArea = memo(function ReplyArea({
           type="button"
           className={styles.title}
           aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => setOpenOverride(!open)}
         >
           <span className={clsx(styles.titleIcon, stopped && styles.stoppedIcon)}>
             <IconThinkOutline16 />
@@ -103,14 +110,26 @@ export const ReplyArea = memo(function ReplyArea({
               sources={view.sources}
               streaming={streaming}
               isLast={index === view.steps.length - 1}
-              animateOnMount={animateOnMount}
+              animateOnMount={animateOnMount && streaming}
             />
           ))}
         </div>
+      ) : preview ? (
+        <ThinkingPreview content={preview} />
       ) : null}
     </div>
   )
 })
+
+const ThinkingPreview = ({ content }: { content: string }) => {
+  const visible = usePacedText(content, true, false, false)
+  const tail = visible.trimEnd().slice(-280).replace(/^[\uDC00-\uDFFF]/u, '')
+  return tail ? (
+    <div className={styles.thinkingPreview} aria-hidden="true">
+      <span>{tail}</span>
+    </div>
+  ) : null
+}
 
 const stepKey = (step: Step, index: number) =>
   step.type === 'thinking' || step.type === 'text' || step.type === 'search'

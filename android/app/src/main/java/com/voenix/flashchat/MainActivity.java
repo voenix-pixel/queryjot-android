@@ -7,6 +7,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FlashKeyStorePlugin.class);
+        registerPlugin(ChatPreferencesPlugin.class);
+        registerPlugin(MarkdownExportPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

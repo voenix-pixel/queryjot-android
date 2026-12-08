@@ -10,6 +10,7 @@ import {
   type UploadTask,
 } from '../attachments.js'
 import type { FileAttachment } from './types.js'
+import { createDraftStorage, type DraftText } from './draftStorage.js'
 
 export type DraftAttachment = {
   /** 本地标识，也是 IndexedDB 原件与上传任务的 key */
@@ -19,23 +20,33 @@ export type DraftAttachment = {
   previewUrl: string | null
 }
 
-type Draft = { text: string; attachments: DraftAttachment[] }
+type Draft = DraftText & { attachments: DraftAttachment[] }
 
-export const EMPTY_DRAFT: Draft = { text: '', attachments: [] }
+export const EMPTY_DRAFT: Draft = { text: '', quote: '', attachments: [] }
+const draftStorage = createDraftStorage()
 
-/** 草稿只保存在本次页面的内存中，独立于会话详情缓存；null 是新对话的草稿。 */
+/** 文字和引用保存在本机，附件草稿留在内存；null 是新对话的草稿。 */
 export const useDrafts = create<{ drafts: Map<string | null, Draft> }>(() => ({
-  drafts: new Map(),
+  drafts: new Map([...draftStorage.load()].map(([id, draft]) => [id, { ...draft, attachments: [] }])),
 }))
 
 export const getDraft = (sessionId: string | null): Draft =>
   useDrafts.getState().drafts.get(sessionId) ?? EMPTY_DRAFT
 
-const updateDraft = (sessionId: string | null, update: (draft: Draft) => Draft) =>
+const updateDraft = (
+  sessionId: string | null,
+  update: (draft: Draft) => Draft,
+  saveText = true
+) =>
   useDrafts.setState((state) => {
-    const draft = update(state.drafts.get(sessionId) ?? EMPTY_DRAFT)
+    const previous = state.drafts.get(sessionId) ?? EMPTY_DRAFT
+    const next = update(previous)
+    const draft =
+      saveText && (next.text !== previous.text || next.quote !== previous.quote)
+        ? { ...next, revision: draftStorage.save(sessionId, next) }
+        : next
     const drafts = new Map(state.drafts)
-    if (draft.text || draft.attachments.length > 0) {
+    if (draft.text || draft.quote || draft.attachments.length > 0) {
       drafts.set(sessionId, draft)
     } else {
       drafts.delete(sessionId)
@@ -45,6 +56,9 @@ const updateDraft = (sessionId: string | null, update: (draft: Draft) => Draft) 
 
 export const setDraftText = (sessionId: string | null, text: string) =>
   updateDraft(sessionId, (draft) => ({ ...draft, text }))
+
+export const setDraftQuote = (sessionId: string | null, quote: string) =>
+  updateDraft(sessionId, (draft) => ({ ...draft, quote: quote.trim() }))
 
 const upload = (attachment: DraftAttachment, apiKey: string) => {
   // 上传任务负责记录错误，输入框的附件卡片展示失败及重试入口。
@@ -117,7 +131,14 @@ export const prepareDraftMessage = (draft: Draft, tasks: Record<string, UploadTa
       blob: attachment.file,
     })
   }
-  return { text, files }
+  if (!draft.quote) {
+    return { text, files }
+  }
+  const quote = draft.quote
+    .split(/\r\n?|\n/)
+    .map((line) => `> ${line}`)
+    .join('\n')
+  return { text: text ? `${quote}\n\n${text}` : quote, files }
 }
 
 const releaseAttachment = (attachment: DraftAttachment, cancel: boolean) => {
@@ -141,21 +162,25 @@ export const removeDraftAttachment = (sessionId: string | null, attachmentId: st
   }))
 }
 
-/** 发送成功后原件与 serverId 已交给会话，释放预览但保留上传完成态。 */
+/** 发送成功后释放预览；返回的清理操作在消息成功保存到历史后调用。 */
 export const clearSentDraft = (sessionId: string | null) => {
-  getDraft(sessionId).attachments.forEach((attachment) => releaseAttachment(attachment, false))
-  updateDraft(sessionId, () => EMPTY_DRAFT)
+  const { attachments, revision } = getDraft(sessionId)
+  attachments.forEach((attachment) => releaseAttachment(attachment, false))
+  updateDraft(sessionId, () => EMPTY_DRAFT, false)
+  return revision ? () => draftStorage.remove(sessionId, revision) : undefined
 }
 
 /** 删除会话或替换历史成功后，释放尚未发送的草稿及上传任务。 */
 export const clearDraft = (sessionId: string | null) => {
   getDraft(sessionId).attachments.forEach((attachment) => releaseAttachment(attachment, true))
-  updateDraft(sessionId, () => EMPTY_DRAFT)
+  draftStorage.remove(sessionId)
+  updateDraft(sessionId, () => EMPTY_DRAFT, false)
 }
 
 export const clearAllDrafts = () => {
   for (const draft of useDrafts.getState().drafts.values()) {
     draft.attachments.forEach((attachment) => releaseAttachment(attachment, true))
   }
+  draftStorage.clear()
   useDrafts.setState({ drafts: new Map() })
 }

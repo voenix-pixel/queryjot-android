@@ -1,5 +1,6 @@
 import { isTranslationKey, translate } from '../../i18n/index.js'
 import { classifyStatus } from '../api/errors.js'
+import { getReplyText } from './reply.js'
 import type { AssistantMessage } from './types.js'
 
 export type Notice = {
@@ -7,7 +8,7 @@ export type Notice = {
   /** 模板答复使用正文样式；其余统一为红色错误提示。 */
   presentation?: 'response'
   /** 需要用户处理的问题附带的操作 */
-  action?: 'apiKey' | 'topUp'
+  action?: 'apiKey' | 'topUp' | 'retry'
 }
 
 const getTemplateText = (reply: AssistantMessage) =>
@@ -28,8 +29,17 @@ export const describeReply = (reply: AssistantMessage): Notice | null => {
     if (kind === 'upload') {
       return { text: message || translate('uploadFileStatusFailed') }
     }
-    if (kind === 'network') {
-      return { text: translate('commonNetworkErrorToast') }
+    if (kind === 'network' || kind === 'interrupted') {
+      return {
+        text: translate(
+          getReplyText(reply).trim()
+            ? 'replyInterruptedWithContent'
+            : kind === 'network'
+              ? 'commonNetworkErrorToast'
+              : 'replyInterrupted'
+        ),
+        action: 'retry',
+      }
     }
     switch (classifyStatus(status)) {
       case 'unauthorized':

@@ -76,10 +76,13 @@
   }
 
   .main {
+    z-index: 1;
     border-radius: calc(var(--drawer-progress) * 18px) 0 0 calc(var(--drawer-progress) * 18px);
     overflow: clip;
     transform: translate3d(calc(var(--history-width) * var(--drawer-progress)), 0, 0);
-    transition: transform var(--drawer-duration) var(--app-motion-ease);
+    transition:
+      transform var(--drawer-duration) var(--app-motion-ease),
+      border-radius var(--drawer-duration) var(--app-motion-ease);
     background: var(--dsw-alias-bg-base);
   }
 

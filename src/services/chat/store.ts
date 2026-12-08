@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
+import { SseReadError } from '../api/sse.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
@@ -15,6 +16,7 @@ import {
   prepareDraftMessage,
 } from './drafts.js'
 import { createLatestReminder } from './latestReminder.js'
+import { toSessionMarkdown } from './markdownExport.js'
 import {
   applyEvent,
   canContinueReply,
@@ -125,12 +127,16 @@ const getStreamController = (id: string) => {
 }
 
 const sameSummary = (a: SessionSummary, b: SessionSummary) =>
-  a.title === b.title && a.createdAt === b.createdAt && a.updatedAt === b.updatedAt
+  a.title === b.title &&
+  a.createdAt === b.createdAt &&
+  a.updatedAt === b.updatedAt &&
+  a.pinned === b.pinned
 
 const sessionAccess = new Map<string, number>()
 const unsavedSessions = new Set<string>()
 /** 保存失败时保留原件，重试成功后才释放。 */
 const pendingFiles = new Map<string, db.StoredFile[]>()
+const pendingDraftClears = new Map<string, (() => void)[]>()
 const deletingSessions = new Set<string>()
 const deletionTasks = new Set<Promise<boolean>>()
 const streamFlushes = new Map<string, () => void>()
@@ -141,7 +147,7 @@ const sessionLoads = new Map<string, { promise: Promise<void> }>()
 
 const touchSession = (id: string) => sessionAccess.set(id, ++accessSequence)
 
-const trimSessionCache = () => {
+const trimSessionCache = (justLoadedId?: string) => {
   const state = get()
   const ids = Object.keys(state.sessionCache)
   if (ids.length <= SESSION_CACHE_LIMIT) {
@@ -151,6 +157,7 @@ const trimSessionCache = () => {
     .filter(
       (id) =>
         id !== state.activeId &&
+        id !== justLoadedId &&
         !Object.hasOwn(state.streaming, id) &&
         !unsavedSessions.has(id) &&
         !deletingSessions.has(id)
@@ -201,42 +208,48 @@ const updateReply = (sessionId: string, reply: AssistantMessage) =>
     ),
   }))
 
-const persist = (sessionId: string) => {
+const persist = async (sessionId: string): Promise<boolean> => {
   const session = getSession(sessionId)
-  if (session) {
-    unsavedSessions.add(sessionId)
-    if (deletingSessions.has(sessionId)) {
-      return
+  if (!session) {
+    return false
+  }
+  unsavedSessions.add(sessionId)
+  if (deletingSessions.has(sessionId)) {
+    return false
+  }
+  const epoch = historyEpoch
+  const files = pendingFiles.get(sessionId)
+  const clearSentDrafts = pendingDraftClears.get(sessionId)
+  try {
+    await db.saveSession(session, files)
+    if (epoch !== historyEpoch || !getSession(sessionId)) {
+      return true
     }
-    const epoch = historyEpoch
-    const files = pendingFiles.get(sessionId)
-    void db
-      .saveSession(session, files)
-      .then(() => {
-        if (epoch !== historyEpoch || !getSession(sessionId)) {
-          return
-        }
-        if (pendingFiles.get(sessionId) === files) {
-          pendingFiles.delete(sessionId)
-        }
-        if (getSession(sessionId) === session) {
-          unsavedSessions.delete(sessionId)
-          set((state) => ({
-            sessionSaveErrors: Object.fromEntries(
-              Object.entries(state.sessionSaveErrors).filter(([id]) => id !== sessionId)
-            ),
-          }))
-          trimSessionCache()
-        }
-      })
-      .catch((error: unknown) => {
-        db.reportStorageError('save session')(error)
-        if (epoch === historyEpoch && getSession(sessionId)) {
-          set((state) => ({
-            sessionSaveErrors: { ...state.sessionSaveErrors, [sessionId]: true },
-          }))
-        }
-      })
+    if (pendingFiles.get(sessionId) === files) {
+      pendingFiles.delete(sessionId)
+    }
+    clearSentDrafts?.forEach((clear) => clear())
+    if (pendingDraftClears.get(sessionId) === clearSentDrafts) {
+      pendingDraftClears.delete(sessionId)
+    }
+    if (getSession(sessionId) === session) {
+      unsavedSessions.delete(sessionId)
+      set((state) => ({
+        sessionSaveErrors: Object.fromEntries(
+          Object.entries(state.sessionSaveErrors).filter(([id]) => id !== sessionId)
+        ),
+      }))
+      trimSessionCache()
+    }
+    return true
+  } catch (error) {
+    db.reportStorageError('save session')(error)
+    if (epoch === historyEpoch && getSession(sessionId)) {
+      set((state) => ({
+        sessionSaveErrors: { ...state.sessionSaveErrors, [sessionId]: true },
+      }))
+    }
+    return false
   }
 }
 
@@ -386,7 +399,8 @@ const ensureSessionLoaded = (id: string): Promise<void> => {
       if (session !== stored) {
         persist(id)
       }
-      trimSessionCache()
+      // 置顶可能在会话加载后立即写入；本次淘汰保留刚加载的详情。
+      trimSessionCache(id)
     } catch (error) {
       if (epoch === historyEpoch && sessionLoads.get(id) === load) {
         set((state) => ({ sessionLoadErrors: { ...state.sessionLoadErrors, [id]: true } }))
@@ -451,6 +465,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     sessionAccess.clear()
     unsavedSessions.clear()
     pendingFiles.clear()
+    pendingDraftClears.clear()
     clearAllDrafts()
     set({
       ready: true,
@@ -513,6 +528,41 @@ export const renameSession = (id: string, title: string) => {
   }
 }
 
+export const setSessionPinned = async (id: string, pinned: boolean): Promise<boolean> => {
+  if (get().importingHistory || deletingSessions.has(id)) {
+    return false
+  }
+  const epoch = historyEpoch
+  if (!getSession(id)) {
+    await ensureSessionLoaded(id)
+  }
+  if (
+    epoch !== historyEpoch ||
+    get().importingHistory ||
+    deletingSessions.has(id) ||
+    !getSession(id)
+  ) {
+    return false
+  }
+  updateSession(id, (session) => ({ ...session, pinned }))
+  return persist(id)
+}
+
+export const exportSessionMarkdown = async (id: string) => {
+  const { sessions, importingHistory } = get()
+  const summary = sessions.find((session) => session.id === id)
+  if (!summary || importingHistory || deletingSessions.has(id)) {
+    throw new Error('Chat is unavailable for export')
+  }
+  const epoch = historyEpoch
+  streamFlushes.get(id)?.()
+  const session = getSession(id) ?? (await db.loadSession(id))
+  if (!session || epoch !== historyEpoch || get().importingHistory || deletingSessions.has(id)) {
+    throw new Error('Chat is unavailable for export')
+  }
+  return toSessionMarkdown({ ...session, title: summary.title })
+}
+
 /**
  * 删除会话；本地原件仅在没有其他会话引用时清理。远端文件不删：导入、编辑、重新生成都会复用同一个附件，
  * 同一服务端文件可能被多个会话引用，不维护引用计数。
@@ -544,6 +594,8 @@ const removeSessionData = async (id: string): Promise<boolean> => {
     sessionAccess.delete(id)
     unsavedSessions.delete(id)
     pendingFiles.delete(id)
+    pendingDraftClears.get(id)?.forEach((clear) => clear())
+    pendingDraftClears.delete(id)
     clearDraft(id)
     set((state) => ({
       sessions: state.sessions.filter((session) => session.id !== id),
@@ -645,8 +697,14 @@ export const sendMessage = (targetSessionId: string | null) => {
       ...files.map(({ id, blob }) => ({ id, blob })),
     ])
   }
+  const clearSavedDraft = clearSentDraft(targetSessionId)
+  if (clearSavedDraft) {
+    pendingDraftClears.set(sessionId, [
+      ...(pendingDraftClears.get(sessionId) ?? []),
+      clearSavedDraft,
+    ])
+  }
   persist(sessionId)
-  clearSentDraft(targetSessionId)
   void streamReply(sessionId, reply, { history, question })
   return true
 }
@@ -1069,11 +1127,12 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         }
         reply = settleReply(reply, 'done', Date.now())
         break
-      } catch (error) {
+      } catch (cause) {
         if (controller.signal.aborted) {
           reply = settleReply(reply, 'stopped', Date.now())
           break
         }
+        const error = cause instanceof SseReadError ? new ApiError('interrupted', '') : cause
         if (preparing) {
           reply = settleReply(reply, 'error', Date.now(), {
             kind: 'upload',

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** 两次更新的最长间隔 */
-const MAX_WAIT = 160
+const MAX_WAIT = 64
 /** 上次渲染耗时的倍数，过了这段时间才允许下次更新 */
 const TIME_CONSUMING_RATE = 2
 
@@ -25,6 +25,8 @@ export const useThrottleMarkdownRender = (content: string, enable: boolean) => {
 
   useEffect(() => {
     if (!enable) {
+      // 结束时同步已显示的正文，下一次续写从完整内容开始。
+      setOutput(content)
       return
     }
     const update = () => {

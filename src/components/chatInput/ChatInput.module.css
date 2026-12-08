@@ -31,6 +31,46 @@
   }
 }
 
+.quoteAction {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: calc(100% + 6px);
+  min-height: 44px;
+}
+
+.quote {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 9px 0;
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--dsw-alias-brand-primary);
+  border-radius: 12px;
+  background: var(--dsw-alias-button-ghost-active-fill);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: default;
+}
+
+.quoteLabel {
+  color: var(--dsw-alias-brand-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.quoteText {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .attachments {
   display: flex;
   align-items: flex-end;

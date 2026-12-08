@@ -1,0 +1,147 @@
+.dialog {
+  --viewer-bg: #101218;
+  --viewer-fg: #eef1f7;
+  --viewer-muted: #a2adbf;
+  --viewer-control: #222934;
+  --viewer-control-active: #323e50;
+  --viewer-focus: #99baff;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--viewer-bg);
+  color: var(--viewer-fg);
+  color-scheme: dark;
+
+  &[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  &::backdrop {
+    background: var(--viewer-bg);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(6px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px
+    max(12px, env(safe-area-inset-left));
+}
+
+.filename {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.position {
+  flex-shrink: 0;
+  color: var(--viewer-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+  overscroll-behavior: contain;
+  touch-action: none;
+  user-select: none;
+
+  &[data-zoomed='true'] {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    object-fit: contain;
+  }
+
+  p {
+    margin: 0 16px;
+    color: var(--viewer-muted);
+    text-align: center;
+  }
+}
+
+.toolbar,
+.zoomControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.toolbar {
+  gap: 12px;
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+}
+
+.dialog .control,
+.reset {
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--viewer-control);
+  color: var(--viewer-fg);
+
+  &:hover:not(:disabled),
+  &:active:not(:disabled) {
+    background: var(--viewer-control-active);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--viewer-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    color: var(--viewer-muted);
+    opacity: 0.45;
+  }
+}
+
+.previous {
+  display: flex;
+  transform: rotate(180deg);
+}
+
+.reset {
+  min-width: 52px;
+  height: 44px;
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}

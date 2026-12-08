@@ -2,6 +2,10 @@ declare const styles: {
   readonly "wrapper": string;
   readonly "session": string;
   readonly "home": string;
+  readonly "quoteAction": string;
+  readonly "quote": string;
+  readonly "quoteLabel": string;
+  readonly "quoteText": string;
   readonly "attachments": string;
   readonly "attachment": string;
   readonly "remove": string;

@@ -220,6 +220,12 @@
   }
 }
 
+/* KaTeX 的 MathML 副本供读屏使用，选字时只带可见内容。 */
+.message-quote-source .katex-mathml {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .ds-markdown-math.katex-display {
   display: block;
   text-align: center;

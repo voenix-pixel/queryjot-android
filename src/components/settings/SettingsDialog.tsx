@@ -20,6 +20,7 @@ import { useChatStore } from '../../services/chat/store.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setChatFontSize,
   setLocale,
   setLocation,
   setThemePreference,
@@ -37,7 +38,7 @@ import { closeSettings, useSettingsDialog, type SettingsSection } from './settin
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：分「通用设置」（主题、语言、位置）与「数据管理」（API Key、导入、导出、删除）。
+ * 设置弹窗：分「通用设置」（主题、对话字号、语言、位置）与「数据管理」（API Key、导入、导出、删除）。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -98,6 +99,7 @@ const SettingsContent = ({ open }: { open: boolean }) => {
           {section === 'general' ? (
             <>
               <ThemeSetting />
+              <ChatFontSizeSetting />
               <LocaleSetting />
               <LocationSetting />
             </>
@@ -263,6 +265,34 @@ const LocationSetting = () => {
             />
           )}
         </div>
+      }
+    />
+  )
+}
+
+const ChatFontSizeSetting = () => {
+  const t = useTranslate()
+  const chatFontSize = useSettings((state) => state.chatFontSize)
+  const label = t('settingsChatFontSize')
+  return (
+    <SettingCell
+      label={label}
+      status={null}
+      action={
+        <Select
+          ariaLabel={label}
+          value={chatFontSize}
+          options={[
+            { value: 'small', label: t('settingsChatFontSizeSmall') },
+            { value: 'standard', label: t('settingsChatFontSizeStandard') },
+            { value: 'large', label: t('settingsChatFontSizeLarge') },
+          ]}
+          onChange={(value) => {
+            void setChatFontSize(value).catch(() =>
+              showToast({ key: 'settingsChatFontSizeSaveFailed', type: 'error' })
+            )
+          }}
+        />
       }
     />
   )

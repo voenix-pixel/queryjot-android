@@ -31,10 +31,10 @@ export const usePacedText = (
     }
     let lastRender = 0
     const draw = (now: number) => {
-      if (now - lastRender >= 32) {
+      if (now - lastRender >= 24 && reveal.advance(now)) {
         lastRender = now
-        reveal.advance(now)
-        startTransition(() => setVisible(reveal.visible))
+        const next = reveal.visible
+        startTransition(() => setVisible(next))
       }
       frame.current = reveal.pending ? requestAnimationFrame(draw) : 0
     }

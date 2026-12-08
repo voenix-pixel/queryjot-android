@@ -6,7 +6,7 @@ import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply } from '../../services/chat/store.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
-import { openSettings } from '../settings/settingsDialogState.js'
+import { ensureApiKey, openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
 import { Button } from '../base/Button.js'
 import { Markdown } from '../markdown/Markdown.js'
@@ -68,7 +68,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       )}
       {answer ? (
         <Markdown
-          className="ds-assistant-message-main-content"
+          className="ds-assistant-message-main-content message-quote-source"
           content={answer.markdown}
           loading={streaming}
           immediate={message.status === 'stopped' || message.status === 'error'}
@@ -124,6 +124,21 @@ export const AssistantMessage = memo(function AssistantMessage({
               </>
             ) : null}
           </span>
+          {notice.action === 'retry' ? (
+            <Button
+              variant="outlined"
+              size="s"
+              className={styles.noticeRetry}
+              disabled={busy}
+              onClick={() => {
+                if (ensureApiKey()) {
+                  regenerateReply(sessionId, message.id)
+                }
+              }}
+            >
+              {t('retry')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
       {!streaming && !refused && view.searchResults.length > 0 ? (

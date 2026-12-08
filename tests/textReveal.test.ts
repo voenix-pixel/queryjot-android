@@ -31,6 +31,28 @@ test('频繁网络增量不重置计时，显示不会一直等待网络结束',
   assert.ok(reveal.visible.length < 51)
 })
 
+test('间隔到达的小批正文分散显示，不会过早清空缓冲再停顿', () => {
+  const reveal = new TextReveal('', true)
+  const changes: number[] = []
+  let text = ''
+  for (let time = 0; time < 2560; time += 16) {
+    if (time % 320 === 0) {
+      text += '这是模拟出字测试'
+      reveal.update(text, true)
+    }
+    const previous = reveal.visible
+    reveal.advance(time)
+    if (reveal.visible !== previous) {
+      changes.push(time)
+    }
+  }
+  assert.ok(changes[0] <= 80)
+  assert.ok(changes.slice(1).every((time, index) => time - changes[index] <= 100))
+  reveal.update(text, false)
+  run(reveal, 2560, 3400)
+  assert.equal(reveal.visible, text)
+})
+
 test('历史立即显示，续写只平滑显示新增内容', () => {
   const reveal = new TextReveal('已有回答', false)
   assert.equal(reveal.visible, '已有回答')

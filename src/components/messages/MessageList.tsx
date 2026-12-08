@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { IconChevronDownOutline14 } from '../base/icons.js'
 import { useTranslate } from '../../i18n/index.js'
 import { useIsMobile } from '../../app/viewport.js'
+import { useSettings } from '../../services/settings.js'
 import {
   buildMessageVersions,
   getVisibleMessages,
@@ -49,6 +50,7 @@ export const MessageList = ({
   footer: React.ReactNode
 }) => {
   const isMobile = useIsMobile()
+  const chatFontSize = useSettings((state) => state.chatFontSize)
   const t = useTranslate()
   const [showLatest, setShowLatest] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -190,7 +192,7 @@ export const MessageList = ({
     <ScrollToBottomContext.Provider value={scrollToBottom}>
       <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
         <div ref={isMobile ? scrollRef : undefined} className={styles.scroll}>
-          <div ref={contentRef} className={styles.column}>
+          <div ref={contentRef} className={styles.column} data-chat-font-size={chatFontSize}>
             {messages.map((message, index) =>
               message.role === 'user' ? (
                 <UserMessage
